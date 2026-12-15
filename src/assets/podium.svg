@@ -1,0 +1,80 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="360" height="220" viewBox="0 0 360 220">
+  <!-- flat ground shadow -->
+  <rect x="24" y="193" width="316" height="15" rx="7.5" fill="#0B0919"/>
+
+  <!-- 2nd place: left step -->
+  <rect x="46" y="138" width="90" height="72" rx="12" fill="#0B0919"/>
+  <path d="M 40 132 L 54 119 L 144 119 L 130 132 Z" fill="#FFF6E5" stroke="#0B0919" stroke-width="6" stroke-linejoin="round"/>
+  <rect x="40" y="132" width="90" height="66" rx="12" fill="#221D44" stroke="#0B0919" stroke-width="6"/>
+  <rect x="40" y="132" width="90" height="20" rx="10" fill="#B9AEFA" stroke="#0B0919" stroke-width="5.5"/>
+  <path d="M 66.0 162.0 L 69.4 169.3 L 77.4 170.3 L 71.5 175.8 L 73.1 183.7 L 66.0 179.8 L 58.9 183.7 L 60.5 175.8 L 54.6 170.3 L 62.6 169.3 Z" fill="#FFF6E5" stroke="#0B0919" stroke-width="4.2" stroke-linejoin="round"/>
+  <path d="M 100.0 162.0 L 103.4 169.3 L 111.4 170.3 L 105.5 175.8 L 107.1 183.7 L 100.0 179.8 L 92.9 183.7 L 94.5 175.8 L 88.6 170.3 L 96.6 169.3 Z" fill="#FFF6E5" stroke="#0B0919" stroke-width="4.2" stroke-linejoin="round"/>
+
+  <!-- 3rd place: right step -->
+  <rect x="236" y="158" width="90" height="46" rx="12" fill="#0B0919"/>
+  <path d="M 230 152 L 244 139 L 334 139 L 320 152 Z" fill="#FFF6E5" stroke="#0B0919" stroke-width="6" stroke-linejoin="round"/>
+  <rect x="230" y="152" width="90" height="46" rx="12" fill="#221D44" stroke="#0B0919" stroke-width="6"/>
+  <rect x="230" y="152" width="90" height="20" rx="10" fill="#6C4CF1" stroke="#0B0919" stroke-width="5.5"/>
+  <path d="M 254.0 167.0 L 256.5 172.5 L 262.6 173.2 L 258.1 177.3 L 259.3 183.3 L 254.0 180.3 L 248.7 183.3 L 249.9 177.3 L 245.4 173.2 L 251.5 172.5 Z" fill="#FFC93C" stroke="#0B0919" stroke-width="4" stroke-linejoin="round"/>
+  <path d="M 275.0 167.0 L 277.5 172.5 L 283.6 173.2 L 279.1 177.3 L 280.3 183.3 L 275.0 180.3 L 269.7 183.3 L 270.9 177.3 L 266.4 173.2 L 272.5 172.5 Z" fill="#FFC93C" stroke="#0B0919" stroke-width="4" stroke-linejoin="round"/>
+  <path d="M 296.0 167.0 L 298.5 172.5 L 304.6 173.2 L 300.1 177.3 L 301.3 183.3 L 296.0 180.3 L 290.7 183.3 L 291.9 177.3 L 287.4 173.2 L 293.5 172.5 Z" fill="#FFC93C" stroke="#0B0919" stroke-width="4" stroke-linejoin="round"/>
+
+  <!-- 1st place: tall center step -->
+  <rect x="128" y="90" width="116" height="114" rx="13" fill="#0B0919"/>
+  <path d="M 122 84 L 138 70 L 254 70 L 238 84 Z" fill="#FFF6E5" stroke="#0B0919" stroke-width="6" stroke-linejoin="round"/>
+  <rect x="122" y="84" width="116" height="114" rx="13" fill="#6C4CF1" stroke="#0B0919" stroke-width="6"/>
+  <rect x="122" y="84" width="116" height="24" rx="12" fill="#FFC93C" stroke="#0B0919" stroke-width="5.5"/>
+  <path d="M 180.0 127.0 L 185.8 140.1 L 200.0 141.5 L 189.3 151.0 L 192.3 165.0 L 180.0 157.8 L 167.7 165.0 L 170.7 151.0 L 160.0 141.5 L 174.2 140.1 Z" fill="#FFF6E5" stroke="#0B0919" stroke-width="5.2" stroke-linejoin="round"/>
+  <path d="M 0 -11 Q 2.3 -2.3 11 0 Q 2.3 2.3 0 11 Q -2.3 2.3 -11 0 Q -2.3 -2.3 0 -11 Z" transform="translate(144 178) scale(0.62)" fill="#FFC93C"/>
+  <path d="M 0 -11 Q 2.3 -2.3 11 0 Q 2.3 2.3 0 11 Q -2.3 2.3 -11 0 Q -2.3 -2.3 0 -11 Z" transform="translate(216 178) scale(0.62)" fill="#FFC93C"/>
+
+  <!-- little yellow crown on the center top face -->
+  <g transform="translate(4 5)">
+    <g transform="translate(180 76) scale(0.95)" fill="#0B0919" stroke="#0B0919" stroke-linejoin="round">
+      <path d="M -26 4 L -31 -36 L -13 -20 L 0 -48 L 13 -20 L 31 -36 L 26 4 Z" stroke-width="6"/>
+      <circle cx="-31" cy="-36" r="6" stroke-width="5.5"/>
+      <circle cx="0" cy="-48" r="6.5" stroke-width="5.5"/>
+      <circle cx="31" cy="-36" r="6" stroke-width="5.5"/>
+      <rect x="-27" y="-10" width="54" height="14" rx="5" stroke-width="6"/>
+    </g>
+  </g>
+  <g transform="translate(180 76) scale(0.95)">
+    <path d="M -26 4 L -31 -36 L -13 -20 L 0 -48 L 13 -20 L 31 -36 L 26 4 Z" fill="#FFC93C" stroke="#0B0919" stroke-width="6" stroke-linejoin="round"/>
+    <circle cx="-31" cy="-36" r="6" fill="#FFC93C" stroke="#0B0919" stroke-width="5.5"/>
+    <circle cx="0" cy="-48" r="6.5" fill="#FFC93C" stroke="#0B0919" stroke-width="5.5"/>
+    <circle cx="31" cy="-36" r="6" fill="#FFC93C" stroke="#0B0919" stroke-width="5.5"/>
+    <rect x="-27" y="-10" width="54" height="14" rx="5" fill="#FFC93C" stroke="#0B0919" stroke-width="6"/>
+    <circle cx="-13" cy="-3" r="3.2" fill="#6C4CF1"/>
+    <circle cx="0" cy="-3" r="3.4" fill="#FF5C7A"/>
+    <circle cx="13" cy="-3" r="3.2" fill="#6C4CF1"/>
+  </g>
+
+  <!-- floating question marks and sparkles -->
+  <g transform="translate(49 83) rotate(-13) scale(0.68)">
+    <path d="M -9 -47 C -9 -62 9 -62 9 -47 C 9 -36 0 -34 0 -22 L 0 -13" fill="none" stroke="#0B0919" stroke-width="25" stroke-linecap="round" stroke-linejoin="round"/>
+    <circle cx="0" cy="8" r="14.5" fill="#0B0919"/>
+    <path d="M -9 -47 C -9 -62 9 -62 9 -47 C 9 -36 0 -34 0 -22 L 0 -13" fill="none" stroke="#FFC93C" stroke-width="13" stroke-linecap="round" stroke-linejoin="round"/>
+    <circle cx="0" cy="8" r="8" fill="#FFC93C"/>
+  </g>
+  <g transform="translate(311 94) rotate(12) scale(0.62)">
+    <path d="M -9 -47 C -9 -62 9 -62 9 -47 C 9 -36 0 -34 0 -22 L 0 -13" fill="none" stroke="#0B0919" stroke-width="25" stroke-linecap="round" stroke-linejoin="round"/>
+    <circle cx="0" cy="8" r="14.5" fill="#0B0919"/>
+    <path d="M -9 -47 C -9 -62 9 -62 9 -47 C 9 -36 0 -34 0 -22 L 0 -13" fill="none" stroke="#3DDC97" stroke-width="13" stroke-linecap="round" stroke-linejoin="round"/>
+    <circle cx="0" cy="8" r="8" fill="#3DDC97"/>
+  </g>
+
+  <g transform="translate(108 38) rotate(10)">
+    <path d="M 0 -9 Q 2 -2 9 0 Q 2 2 0 9 Q -2 2 -9 0 Q -2 -2 0 -9 Z" fill="#FFF6E5"/>
+  </g>
+  <g transform="translate(296 42) rotate(-10)">
+    <path d="M 0 -8 Q 1.8 -1.8 8 0 Q 1.8 1.8 0 8 Q -1.8 1.8 -8 0 Q -1.8 -1.8 0 -8 Z" fill="#FFC93C"/>
+  </g>
+  <g transform="translate(24 148) rotate(12)">
+    <path d="M 0 -8 Q 1.8 -1.8 8 0 Q 1.8 1.8 0 8 Q -1.8 1.8 -8 0 Q -1.8 -1.8 0 -8 Z" fill="#FFC93C"/>
+  </g>
+  <circle cx="88" cy="94" r="4.5" fill="#FF5C7A"/>
+  <circle cx="270" cy="107" r="4.5" fill="#B9AEFA"/>
+  <circle cx="338" cy="122" r="4" fill="#FFC93C"/>
+  <circle cx="72" cy="54" r="4" fill="#FFC93C"/>
+  <circle cx="248" cy="46" r="5" fill="#3DDC97"/>
+</svg>

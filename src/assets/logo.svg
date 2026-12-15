@@ -1,0 +1,72 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="520" height="190" viewBox="0 0 520 190">
+  <defs>
+    <g id="g-m"><path d="M -18 0 L -18 -60 L 0 -22 L 18 -60 L 18 0"/></g>
+    <g id="g-r">
+      <path d="M -14 0 L -14 -60 L 2 -60 C 16 -60 21 -54 20 -44 C 19 -36 12 -32 2 -32 L -14 -32"/>
+      <path d="M 2 -32 L 20 0"/>
+    </g>
+    <g id="g-w"><path d="M -24 -60 L -12 0 L 0 -36 L 12 0 L 24 -60"/></g>
+    <g id="g-h"><path d="M -15 0 L -15 -60 M 15 0 L 15 -60 M -15 -31 L 15 -31"/></g>
+    <g id="g-i"><path d="M 0 -58 L 0 -2"/></g>
+    <g id="g-t"><path d="M -19 -60 L 19 -60 M 0 -60 L 0 0"/></g>
+    <g id="g-e"><path d="M 17 -60 L -14 -60 L -14 0 L 17 0 M -14 -31 L 10 -31"/></g>
+  </defs>
+
+  <!-- tilted yellow question mark, tucked behind the wordmark -->
+  <g transform="translate(4 6)">
+    <g transform="translate(479 129) rotate(9)" fill="none" stroke="#0B0919" stroke-width="25" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M -9 -47 C -9 -62 9 -62 9 -47 C 9 -36 0 -34 0 -22 L 0 -13"/>
+      <circle cx="0" cy="8" r="14.5" fill="#0B0919" stroke="none"/>
+    </g>
+  </g>
+  <g transform="translate(479 129) rotate(9)">
+    <path d="M -9 -47 C -9 -62 9 -62 9 -47 C 9 -36 0 -34 0 -22 L 0 -13" fill="none" stroke="#0B0919" stroke-width="25" stroke-linecap="round" stroke-linejoin="round"/>
+    <circle cx="0" cy="8" r="14.5" fill="#0B0919"/>
+    <path d="M -9 -47 C -9 -62 9 -62 9 -47 C 9 -36 0 -34 0 -22 L 0 -13" fill="none" stroke="#FFC93C" stroke-width="13" stroke-linecap="round" stroke-linejoin="round"/>
+    <circle cx="0" cy="8" r="8" fill="#FFC93C"/>
+  </g>
+
+  <!-- flat offset shadows -->
+  <g transform="translate(5 8)" fill="none" stroke="#0B0919" stroke-width="20" stroke-linecap="round" stroke-linejoin="round">
+    <use href="#g-m" transform="translate(41 129) rotate(-3.5)"/>
+    <use href="#g-r" transform="translate(100.5 126) rotate(2.5)"/>
+    <use href="#g-w" transform="translate(213.5 130) rotate(-2.5)"/>
+    <use href="#g-h" transform="translate(280 127) rotate(2.5)"/>
+    <use href="#g-i" transform="translate(324 131) rotate(-2.5)"/>
+    <use href="#g-t" transform="translate(368.5 125) rotate(2)"/>
+    <use href="#g-e" transform="translate(431 129) rotate(-3)"/>
+  </g>
+  <circle cx="160" cy="130" r="18" fill="#0B0919"/>
+
+  <!-- ink outlines -->
+  <g fill="none" stroke="#0B0919" stroke-width="20" stroke-linecap="round" stroke-linejoin="round">
+    <use href="#g-m" transform="translate(41 129) rotate(-3.5)"/>
+    <use href="#g-r" transform="translate(100.5 126) rotate(2.5)"/>
+    <use href="#g-w" transform="translate(213.5 130) rotate(-2.5)"/>
+    <use href="#g-h" transform="translate(280 127) rotate(2.5)"/>
+    <use href="#g-i" transform="translate(324 131) rotate(-2.5)"/>
+    <use href="#g-t" transform="translate(368.5 125) rotate(2)"/>
+    <use href="#g-e" transform="translate(431 129) rotate(-3)"/>
+  </g>
+  <circle cx="155" cy="122" r="18" fill="#0B0919"/>
+
+  <!-- cream letter faces -->
+  <g fill="none" stroke="#FFF6E5" stroke-width="10.5" stroke-linecap="round" stroke-linejoin="round">
+    <use href="#g-m" transform="translate(41 129) rotate(-3.5)"/>
+    <use href="#g-r" transform="translate(100.5 126) rotate(2.5)"/>
+    <use href="#g-w" transform="translate(213.5 130) rotate(-2.5)"/>
+    <use href="#g-h" transform="translate(280 127) rotate(2.5)"/>
+    <use href="#g-i" transform="translate(324 131) rotate(-2.5)"/>
+    <use href="#g-t" transform="translate(368.5 125) rotate(2)"/>
+    <use href="#g-e" transform="translate(431 129) rotate(-3)"/>
+  </g>
+  <circle cx="155" cy="122" r="8" fill="#FFF6E5"/>
+
+  <!-- accents -->
+  <g transform="translate(27 38) rotate(8)">
+    <path d="M 3 -8 Q 5 1 12 4 Q 5 6 4 14 Q 2 6 -5 5 Q 2 3 3 -8 Z" fill="#0B0919"/>
+    <path d="M 0 -12 Q 2.7 -2.7 12 0 Q 2.7 2.7 0 12 Q -2.7 2.7 -12 0 Q -2.7 -2.7 0 -12 Z" fill="#3DDC97" stroke="#0B0919" stroke-width="4.5" stroke-linejoin="round"/>
+  </g>
+  <circle cx="466" cy="27" r="7" fill="#FF5C7A" stroke="#0B0919" stroke-width="4"/>
+  <circle cx="457" cy="41" r="3.2" fill="#FFC93C"/>
+</svg>

@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64">
+  <!-- flat offset shadow -->
+  <path d="M 31.0 7.0 L 37.8 21.7 L 53.8 23.6 L 41.9 34.6 L 45.1 50.4 L 31.0 42.5 L 16.9 50.4 L 20.1 34.6 L 8.2 23.6 L 24.2 21.7 Z" transform="translate(2.5 3.5)" fill="#0B0919" stroke="#0B0919" stroke-width="4.5" stroke-linejoin="round"/>
+
+  <!-- chunky cream star -->
+  <path d="M 31.0 7.0 L 37.8 21.7 L 53.8 23.6 L 41.9 34.6 L 45.1 50.4 L 31.0 42.5 L 16.9 50.4 L 20.1 34.6 L 8.2 23.6 L 24.2 21.7 Z" fill="#FFF6E5" stroke="#0B0919" stroke-width="4.5" stroke-linejoin="round"/>
+</svg>

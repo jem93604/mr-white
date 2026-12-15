@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="96" height="96" viewBox="0 0 96 96">
+  <!-- flat offset shadow -->
+  <g transform="translate(4 7)" fill="#0B0919" stroke="#0B0919" stroke-linejoin="round">
+    <path d="M 22 70 L 17 34 L 35 50 L 48 22 L 61 50 L 79 34 L 74 70 Z" stroke-width="6"/>
+    <circle cx="17" cy="34" r="6" stroke-width="5.5"/>
+    <circle cx="48" cy="22" r="6.5" stroke-width="5.5"/>
+    <circle cx="79" cy="34" r="6" stroke-width="5.5"/>
+    <rect x="19" y="64" width="58" height="14" rx="5" stroke-width="6"/>
+  </g>
+
+  <!-- crown body -->
+  <path d="M 22 70 L 17 34 L 35 50 L 48 22 L 61 50 L 79 34 L 74 70 Z" fill="#FFC93C" stroke="#0B0919" stroke-width="6" stroke-linejoin="round"/>
+  <circle cx="17" cy="34" r="6" fill="#FFC93C" stroke="#0B0919" stroke-width="5.5"/>
+  <circle cx="48" cy="22" r="6.5" fill="#FFC93C" stroke="#0B0919" stroke-width="5.5"/>
+  <circle cx="79" cy="34" r="6" fill="#FFC93C" stroke="#0B0919" stroke-width="5.5"/>
+  <rect x="19" y="64" width="58" height="14" rx="5" fill="#FFC93C" stroke="#0B0919" stroke-width="6"/>
+  <circle cx="34" cy="71" r="4" fill="#3DDC97" stroke="#0B0919" stroke-width="2.2"/>
+  <circle cx="48" cy="71" r="4" fill="#FF5C7A" stroke="#0B0919" stroke-width="2.2"/>
+  <circle cx="62" cy="71" r="4" fill="#3DDC97" stroke="#0B0919" stroke-width="2.2"/>
+</svg>

@@ -1,0 +1,54 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="300" height="420" viewBox="0 0 300 420">
+  <defs>
+    <pattern id="qpattern" width="76" height="84" patternUnits="userSpaceOnUse">
+      <g transform="translate(22 30) rotate(-10)" opacity="0.27">
+        <path d="M -9 -15 C -9 -27 9 -27 9 -15 C 9 -7 0 -5 0 2 L 0 4" fill="none" stroke="#B9AEFA" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/>
+        <circle cx="0" cy="15" r="4" fill="#B9AEFA"/>
+      </g>
+      <path d="M 0 -9 Q 2 -2 9 0 Q 2 2 0 9 Q -2 2 -9 0 Q -2 -2 0 -9 Z" transform="translate(56 63)" fill="#6C4CF1" opacity="0.62"/>
+      <circle cx="62" cy="18" r="3" fill="#B9AEFA" opacity="0.3"/>
+      <path d="M 12 -6 L 20 0 L 12 6 L 4 0 Z" transform="translate(0 64)" fill="#B9AEFA" opacity="0.24"/>
+    </pattern>
+    <clipPath id="panelClip">
+      <rect x="16" y="16" width="268" height="388" rx="24"/>
+    </clipPath>
+  </defs>
+
+  <!-- full-bleed deep violet base -->
+  <rect width="300" height="420" fill="#221D44"/>
+
+  <!-- chunky inset panel and border -->
+  <rect x="14" y="14" width="272" height="392" rx="26" fill="#2B2458" stroke="#6C4CF1" stroke-width="8"/>
+  <g clip-path="url(#panelClip)">
+    <circle cx="150" cy="210" r="126" fill="#6C4CF1" opacity="0.10"/>
+    <rect x="16" y="16" width="268" height="388" fill="url(#qpattern)"/>
+  </g>
+  <rect x="25" y="25" width="250" height="370" rx="19" fill="none" stroke="#B9AEFA" stroke-width="3" opacity="0.65"/>
+
+  <!-- top and bottom sparkles -->
+  <path d="M 0 -7 Q 1.6 -1.6 7 0 Q 1.6 1.6 0 7 Q -1.6 1.6 -7 0 Q -1.6 -1.6 0 -7 Z" transform="translate(150 43)" fill="#B9AEFA" opacity="0.9"/>
+  <path d="M 0 -7 Q 1.6 -1.6 7 0 Q 1.6 1.6 0 7 Q -1.6 1.6 -7 0 Q -1.6 -1.6 0 -7 Z" transform="translate(150 377)" fill="#B9AEFA" opacity="0.9"/>
+
+  <!-- yellow corner sparkles -->
+  <g fill="#FFC93C" stroke="#0B0919" stroke-width="4" stroke-linejoin="round">
+    <path d="M 0 -11 Q 2.4 -2.4 11 0 Q 2.4 2.4 0 11 Q -2.4 2.4 -11 0 Q -2.4 -2.4 0 -11 Z" transform="translate(54 64) rotate(-8)"/>
+    <path d="M 0 -11 Q 2.4 -2.4 11 0 Q 2.4 2.4 0 11 Q -2.4 2.4 -11 0 Q -2.4 -2.4 0 -11 Z" transform="translate(246 64) rotate(8)"/>
+    <path d="M 0 -11 Q 2.4 -2.4 11 0 Q 2.4 2.4 0 11 Q -2.4 2.4 -11 0 Q -2.4 -2.4 0 -11 Z" transform="translate(54 356) rotate(8)"/>
+    <path d="M 0 -11 Q 2.4 -2.4 11 0 Q 2.4 2.4 0 11 Q -2.4 2.4 -11 0 Q -2.4 -2.4 0 -11 Z" transform="translate(246 356) rotate(-8)"/>
+  </g>
+
+  <!-- central round badge -->
+  <circle cx="155" cy="216" r="73" fill="#0B0919"/>
+  <circle cx="150" cy="210" r="72" fill="#6C4CF1" stroke="#0B0919" stroke-width="6"/>
+  <circle cx="150" cy="210" r="61" fill="#15122B" stroke="#B9AEFA" stroke-width="3.5"/>
+  <circle cx="150" cy="143.5" r="3.2" fill="#FFC93C"/>
+  <circle cx="150" cy="276.5" r="3.2" fill="#FFC93C"/>
+  <circle cx="83.5" cy="210" r="3.2" fill="#FFC93C"/>
+  <circle cx="216.5" cy="210" r="3.2" fill="#FFC93C"/>
+
+  <!-- big yellow question mark -->
+  <path d="M 131 190 C 131 160 169 160 169 190 C 169 208 150 210 150 218 L 150 220" fill="none" stroke="#0B0919" stroke-width="26" stroke-linecap="round" stroke-linejoin="round"/>
+  <circle cx="150" cy="252" r="15.2" fill="#0B0919"/>
+  <path d="M 131 190 C 131 160 169 160 169 190 C 169 208 150 210 150 218 L 150 220" fill="none" stroke="#FFC93C" stroke-width="14" stroke-linecap="round" stroke-linejoin="round"/>
+  <circle cx="150" cy="252" r="8.5" fill="#FFC93C"/>
+</svg>
