@@ -128,17 +128,37 @@ async function playToDiscussion(page, perPlayer) {
   await wait(page, 600);
 }
 
-async function revealRolesToResult(page) {
-  await clickBtn(page, 'Reveal roles');
+async function voteFirst(page) {
+  await clickBtn(page, 'Start voting');
+  await page.locator('.vote-screen').waitFor({ timeout: 8000 });
   await wait(page, 280);
-  await clickBtn(page, 'Tap again to confirm');
+  await page.locator('.vote-card').first().click();
+  await wait(page, 180);
+  const confirm = page.locator('.vote-actions .btn').first();
+  await confirm.waitFor({ state: 'visible' });
+  const label = (await confirm.innerText()).trim();
+  await clickBtn(page, label);
+  await page.locator('.elimination-screen').waitFor({ timeout: 8000 });
+  await wait(page, 450);
+  const isMrWhite = (await page.getByRole('button', { name: /Wrong guess/ }).count()) > 0;
+  if (isMrWhite) await clickBtn(page, 'Wrong guess — keep playing');
+  else await clickBtn(page, 'Continue');
+  await wait(page, 450);
+  return { isMrWhite };
 }
 
-async function chooseOutcomeAndSave(page, outcomeLabel) {
-  const btn = page.locator('button', { hasText: outcomeLabel }).first();
-  await btn.waitFor({ state: 'visible' });
-  await btn.click();
-  await wait(page, 300);
+/** Keep voting out the first remaining player until the result screen appears. */
+async function playToResult(page, maxVotes = 10) {
+  let guard = 0;
+  while ((await page.locator('.result-screen').count()) === 0 && guard < maxVotes) {
+    await page.locator('.discussion-screen').waitFor({ timeout: 8000 });
+    await voteFirst(page);
+    guard += 1;
+  }
+  await page.locator('.result-screen').waitFor({ timeout: 8000 });
+}
+
+async function saveResult(page) {
   await clickBtn(page, 'Save round');
   await page.locator('.saved-panel').waitFor({ timeout: 8000 });
   await wait(page, 550);
@@ -305,16 +325,69 @@ async function goHomeFromSaved(page) {
   await shot(page, 'discussion');
   await assertNoHorizontalOverflow(page, 'discussion');
 
-  await clickBtn(page, 'Reveal roles');
-  await wait(page, 350);
-  await shot(page, 'discussion-armed');
-  await clickBtn(page, 'Tap again to confirm');
+  // Voting round 1: vote screen, selection, public role reveal.
+  await clickBtn(page, 'Start voting');
+  await page.locator('.vote-screen').waitFor();
+  await wait(page, 450);
+  await shot(page, 'vote');
+  await shot(page, 'vote-full', { fullPage: true });
+  await assertNoHorizontalOverflow(page, 'vote');
+
+  await page.locator('.vote-card').first().click();
+  await wait(page, 260);
+  await shot(page, 'vote-selected');
+
+  const firstConfirm = page.locator('.vote-actions .btn').first();
+  const firstVoteLabel = (await firstConfirm.innerText()).trim();
+  await clickBtn(page, firstVoteLabel);
+  await page.locator('.elimination-screen').waitFor();
+  await wait(page, 600);
+  const firstElimIsWhite = (await page.getByRole('button', { name: /Wrong guess/ }).count()) > 0;
+  await shot(page, firstElimIsWhite ? 'elimination-mrwhite' : 'elimination');
+  await shot(page, firstElimIsWhite ? 'elimination-mrwhite-full' : 'elimination-full', { fullPage: true });
+  await assertNoHorizontalOverflow(page, 'elimination');
+  if (firstElimIsWhite) await clickBtn(page, 'Wrong guess — keep playing');
+  else await clickBtn(page, 'Continue');
+  await wait(page, 450);
+
+  // Keep voting out the first remaining player until the game ends, capturing
+  // the other elimination state if it comes up.
+  let votes = 1;
+  let sawWhite = firstElimIsWhite;
+  let sawNormal = !firstElimIsWhite;
+  while ((await page.locator('.result-screen').count()) === 0 && votes < 10) {
+    await page.locator('.discussion-screen').waitFor({ timeout: 8000 });
+    await clickBtn(page, 'Start voting');
+    await page.locator('.vote-screen').waitFor();
+    await wait(page, 250);
+    await page.locator('.vote-card').first().click();
+    await wait(page, 150);
+    const confirm = page.locator('.vote-actions .btn').first();
+    const label = (await confirm.innerText()).trim();
+    await clickBtn(page, label);
+    await page.locator('.elimination-screen').waitFor();
+    await wait(page, 500);
+    const white = (await page.getByRole('button', { name: /Wrong guess/ }).count()) > 0;
+    if (white && !sawWhite) {
+      await shot(page, 'elimination-mrwhite');
+      sawWhite = true;
+    } else if (!white && !sawNormal) {
+      await shot(page, 'elimination');
+      sawNormal = true;
+    }
+    if (white) await clickBtn(page, 'Wrong guess — keep playing');
+    else await clickBtn(page, 'Continue');
+    await wait(page, 450);
+    votes += 1;
+  }
   await page.locator('.result-screen').waitFor();
 
-  // Result role-reveal animation: start / middle / end.
+  // Result role-reveal + confetti animation: start / middle / end.
   const resStart = Date.now();
   await page.screenshot({ path: join(OUT, 'result-1-start.png') });
   log('saved', 'result-1-start.png');
+  await wait(page, Math.max(0, 340 - (Date.now() - resStart)));
+  await shot(page, 'result-confetti');
   await wait(page, Math.max(0, 680 - (Date.now() - resStart)));
   await shot(page, 'result-2-middle');
   await wait(page, Math.max(0, 2000 - (Date.now() - resStart)));
@@ -323,31 +396,20 @@ async function goHomeFromSaved(page) {
   log('result timings were', Date.now() - resStart, 'ms until end shots');
   await assertNoHorizontalOverflow(page, 'result');
 
-  // Pick a winner → confetti burst.
-  await page.locator('button', { hasText: 'Civilians won' }).first().click();
-  await wait(page, 320);
-  await shot(page, 'result-confetti');
-  await wait(page, 1700);
-  await shot(page, 'result-chosen');
-  await shot(page, 'result-chosen-full', { fullPage: true });
-  await clickBtn(page, 'Save round');
-  await page.locator('.saved-panel').waitFor({ timeout: 8000 });
-  await wait(page, 700);
+  await saveResult(page);
   await shot(page, 'result-saved');
   await shot(page, 'result-saved-full', { fullPage: true });
 
-  // Three more quick rounds with the other outcomes via "Play again".
-  const moreOutcomes = ['Undercover won', 'Mr. White won', 'Undercover won'];
-  for (const outcome of moreOutcomes) {
+  // Two more quick rounds via "Play again".
+  for (let i = 0; i < 2; i++) {
     if ((await page.locator('.saved-panel').count()) === 0) break;
     await clickBtn(page, 'Play again');
     await page.locator('.pass-screen').waitFor();
     await wait(page, 400);
     await playToDiscussion(page);
-    await revealRolesToResult(page);
-    await wait(page, 1900);
-    await chooseOutcomeAndSave(page, outcome);
-    await wait(page, 250);
+    await playToResult(page);
+    await wait(page, 300);
+    await saveResult(page);
   }
   await goHomeFromSaved(page);
 
@@ -417,11 +479,10 @@ async function goHomeFromSaved(page) {
   await page.locator('.pass-screen').waitFor();
   await wait(page, 450);
   await playToDiscussion(page);
-  // 12 players: keep default 1 Undercover + 1 Mr. White → an Undercover win
-  // gives points to exactly one player.
-  await revealRolesToResult(page);
-  await wait(page, 2400);
-  await chooseOutcomeAndSave(page, 'Undercover won');
+  // 12 players: play the voting loop to a natural finish and save the round.
+  await playToResult(page);
+  await wait(page, 600);
+  await saveResult(page);
   await goHomeFromSaved(page);
 
   await clickBtn(page, 'Scores');
@@ -457,16 +518,16 @@ async function goHomeFromSaved(page) {
   await page.locator('.pass-screen').waitFor();
   await wait(page, 400);
   await playToDiscussion(page);
-  await revealRolesToResult(page);
-  await wait(page, 1700);
-  await chooseOutcomeAndSave(page, 'Undercover won');
+  await playToResult(page);
+  await wait(page, 600);
+  await saveResult(page);
   await clickBtn(page, 'Play again');
   await page.locator('.pass-screen').waitFor();
   await wait(page, 400);
   await playToDiscussion(page);
-  await revealRolesToResult(page);
-  await wait(page, 1700);
-  await chooseOutcomeAndSave(page, 'Mr. White won');
+  await playToResult(page);
+  await wait(page, 600);
+  await saveResult(page);
   await goHomeFromSaved(page);
 
   await clickBtn(page, 'Scores');

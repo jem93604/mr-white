@@ -117,6 +117,15 @@ describe('awardSummary', () => {
     });
   });
 
+  it('sums mixed winner points and reports no single per-player value', () => {
+    const entries = [
+      entry('u1', 'undercover', 4),
+      entry('m1', 'mrwhite', 6),
+      entry('c1', 'civilian', 0),
+    ];
+    expect(awardSummary(entries, 'undercover')).toEqual({ winners: 2, pointsEach: 0, total: 10 });
+  });
+
   it('total equals the sum of entry points', () => {
     for (const outcome of OUTCOMES) {
       const entries = scoreEntries(roles, outcome);

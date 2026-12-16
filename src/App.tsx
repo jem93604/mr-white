@@ -8,18 +8,25 @@ import { dealRound, validateSettings, type Deal } from './logic/deal';
 import { removeLatestRound } from './logic/leaderboard';
 import * as persistence from './logic/persistence';
 import { defaultRoster, ensureRoster, playerName, renamePlayer, type RenameResult } from './logic/players';
-import { scoreEntries } from './logic/scoring';
 import { DEFAULT_SETTINGS } from './logic/constants';
-import type { Outcome, Player, Round, Settings } from './logic/types';
+import type { Player, Role, Round, Settings } from './logic/types';
+import { activeStarter, checkWin, guessWin, winEntries, type WinState } from './logic/voting';
 import { DiscussionScreen } from './screens/DiscussionScreen';
+import { EliminationScreen } from './screens/EliminationScreen';
 import { HistoryScreen } from './screens/HistoryScreen';
 import { LeaderboardScreen } from './screens/LeaderboardScreen';
 import { LobbyScreen } from './screens/LobbyScreen';
 import { PassScreen } from './screens/PassScreen';
 import { ResultScreen } from './screens/ResultScreen';
 import { TitleScreen } from './screens/TitleScreen';
+import { VoteScreen } from './screens/VoteScreen';
 
-type Screen = 'title' | 'lobby' | 'pass' | 'discussion' | 'result' | 'leaderboard' | 'history';
+type Screen = 'title' | 'lobby' | 'pass' | 'discussion' | 'vote' | 'elimination' | 'result' | 'leaderboard' | 'history';
+
+interface EliminatedPlayer {
+  playerId: string;
+  role: Role;
+}
 
 interface GameState {
   deal: Deal;
@@ -27,15 +34,27 @@ interface GameState {
   index: number;
   /** True only while the current player's card is face up. */
   revealed: boolean;
-  outcome: Outcome | null;
-  /** Bumped on every outcome pick so the confetti replays. */
-  outcomeNonce: number;
+  /** Players voted out so far, in the order they left. */
+  eliminated: EliminatedPlayer[];
+  /** Player whose card was just publicly revealed, or null. */
+  pendingId: string | null;
+  /** Set once the game is over. */
+  win: WinState | null;
   savedRoundId: string | null;
   saveFailed: boolean;
 }
 
 function freshGame(deal: Deal): GameState {
-  return { deal, index: 0, revealed: false, outcome: null, outcomeNonce: 0, savedRoundId: null, saveFailed: false };
+  return {
+    deal,
+    index: 0,
+    revealed: false,
+    eliminated: [],
+    pendingId: null,
+    win: null,
+    savedRoundId: null,
+    saveFailed: false,
+  };
 }
 
 async function exitApp(): Promise<void> {
@@ -148,28 +167,67 @@ export default function App() {
     setGame((g) => (g && !g.revealed ? { ...g, revealed: true } : g));
   };
 
-  const handleRevealAllRoles = () => {
-    setGame((g) => (g ? { ...g, outcome: null, outcomeNonce: 0, savedRoundId: null, saveFailed: false } : g));
+  const handleStartVoting = () => {
+    setScreen('vote');
+  };
+
+  const handleVoteOut = (playerId: string) => {
+    setGame((g) => {
+      if (!g) return g;
+      const role = g.deal.roles.find((assignment) => assignment.playerId === playerId)?.role ?? 'civilian';
+      return {
+        ...g,
+        eliminated: [...g.eliminated, { playerId, role }],
+        pendingId: playerId,
+        win: null,
+        savedRoundId: null,
+        saveFailed: false,
+      };
+    });
+    setScreen('elimination');
+  };
+
+  const handleContinue = () => {
+    if (!game) return;
+    const win = checkWin(game.deal, game.eliminated.map((entry) => entry.playerId));
+    if (!win) {
+      setGame({ ...game, pendingId: null });
+      setScreen('discussion');
+      return;
+    }
+    setGame({ ...game, win, savedRoundId: null, saveFailed: false });
     setScreen('result');
   };
 
-  const handleChooseOutcome = (outcome: Outcome) => {
-    setGame((g) => (g ? { ...g, outcome, outcomeNonce: g.outcomeNonce + 1, savedRoundId: null, saveFailed: false } : g));
+  const handleGuessCorrect = () => {
+    if (!game || !game.pendingId) return;
+    const win = guessWin(
+      game.deal,
+      game.pendingId,
+      game.eliminated.map((entry) => entry.playerId),
+    );
+    setGame({ ...game, win, savedRoundId: null, saveFailed: false });
+    setScreen('result');
   };
 
-  const handleClearOutcome = () => {
-    setGame((g) => (g ? { ...g, outcome: null } : g));
+  const handleUndoElimination = () => {
+    if (!game || game.eliminated.length === 0) {
+      setScreen('vote');
+      return;
+    }
+    setGame({ ...game, eliminated: game.eliminated.slice(0, -1), pendingId: null, win: null });
+    setScreen('vote');
   };
 
   const handleConfirmSave = async () => {
-    if (!game || !game.outcome || game.savedRoundId) return;
+    if (!game || !game.win || game.savedRoundId) return;
     const round: Round = {
       id: `r-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 7)}`,
       timestamp: new Date().toISOString(),
       civilianWord: game.deal.civilianWord,
       undercoverWord: game.deal.undercoverWord,
-      outcome: game.outcome,
-      entries: scoreEntries(game.deal.roles, game.outcome),
+      outcome: game.win.outcome,
+      entries: winEntries(game.deal, game.win),
     };
     const nextRounds = [...rounds, round];
 
@@ -226,7 +284,7 @@ export default function App() {
         return;
       }
       if (game.index > 0) {
-        setGame({ ...game, index: game.index - 1, revealed: false, outcome: null, outcomeNonce: 0, savedRoundId: null, saveFailed: false });
+        setGame({ ...game, index: game.index - 1, revealed: false, savedRoundId: null, saveFailed: false });
         return;
       }
       setGame(null);
@@ -247,8 +305,6 @@ export default function App() {
             ...game,
             index: game.deal.playerIds.length - 1,
             revealed: false,
-            outcome: null,
-            outcomeNonce: 0,
             savedRoundId: null,
             saveFailed: false,
           });
@@ -257,12 +313,19 @@ export default function App() {
           setScreen('lobby');
         }
         break;
+      case 'vote':
+        setScreen('discussion');
+        break;
+      case 'elimination':
+        handleUndoElimination();
+        break;
       case 'result':
         if (game?.savedRoundId) {
           setGame(null);
           setScreen('lobby');
+        } else if (game?.pendingId) {
+          setScreen('elimination');
         } else if (game) {
-          setGame({ ...game, outcome: null, outcomeNonce: 0 });
           setScreen('discussion');
         } else {
           setScreen('lobby');
@@ -381,30 +444,65 @@ export default function App() {
       />
     );
   } else if (screen === 'discussion' && game) {
-    const starter: Player = roster.find((p) => p.id === game.deal.starterId) ?? {
-      id: game.deal.starterId,
-      name: playerName(roster, game.deal.starterId),
+    const eliminatedIds = game.eliminated.map((entry) => entry.playerId);
+    const starterId = activeStarter(game.deal, eliminatedIds);
+    const starter: Player = roster.find((p) => p.id === starterId) ?? {
+      id: starterId,
+      name: playerName(roster, starterId),
     };
     const starterIdx = Math.max(0, roster.findIndex((p) => p.id === starter.id));
     stage = (
       <DiscussionScreen
+        roundNumber={game.eliminated.length + 1}
+        remaining={game.deal.playerIds.length - game.eliminated.length}
         starter={starter}
         starterIndex={starterIdx}
-        onReveal={handleRevealAllRoles}
+        onStartVoting={handleStartVoting}
         onBack={handleBack}
       />
     );
-  } else if (screen === 'result' && game) {
+  } else if (screen === 'vote' && game) {
+    const eliminatedIds = new Set(game.eliminated.map((entry) => entry.playerId));
+    const players = game.deal.playerIds
+      .filter((playerId) => !eliminatedIds.has(playerId))
+      .map((playerId) => ({
+        player: roster.find((p) => p.id === playerId) ?? { id: playerId, name: playerName(roster, playerId) },
+        rosterIndex: Math.max(0, roster.findIndex((p) => p.id === playerId)),
+      }));
+    stage = (
+      <VoteScreen roundNumber={game.eliminated.length + 1} players={players} onVote={handleVoteOut} onBack={handleBack} />
+    );
+  } else if (screen === 'elimination' && game?.pendingId) {
+    const playerId = game.pendingId;
+    const player: Player = roster.find((p) => p.id === playerId) ?? {
+      id: playerId,
+      name: playerName(roster, playerId),
+    };
+    const rosterIdx = Math.max(0, roster.findIndex((p) => p.id === playerId));
+    const role =
+      game.eliminated.find((entry) => entry.playerId === playerId)?.role ??
+      game.deal.roles.find((assignment) => assignment.playerId === playerId)?.role ??
+      'civilian';
+    stage = (
+      <EliminationScreen
+        player={player}
+        rosterIndex={rosterIdx}
+        role={role}
+        remaining={game.deal.playerIds.length - game.eliminated.length}
+        onContinue={handleContinue}
+        onGuessCorrect={handleGuessCorrect}
+        onGuessWrong={handleContinue}
+        onBack={handleBack}
+      />
+    );
+  } else if (screen === 'result' && game?.win) {
     stage = (
       <ResultScreen
         deal={game.deal}
         roster={roster}
-        outcome={game.outcome}
-        outcomeNonce={game.outcomeNonce}
+        win={game.win}
         saved={Boolean(game.savedRoundId)}
         saveFailed={game.saveFailed}
-        onChooseOutcome={handleChooseOutcome}
-        onClearOutcome={handleClearOutcome}
         onConfirm={() => void handleConfirmSave()}
         onDiscard={handleDiscard}
         onPlayAgain={handlePlayAgain}

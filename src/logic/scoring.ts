@@ -36,11 +36,15 @@ export function scoreEntries(roles: RoleAssignment[], outcome: Outcome): RoundEn
   }));
 }
 
-/** How many players on each side earn points for this outcome, and the total awarded. */
-export function awardSummary(entries: RoundEntry[], outcome: Outcome): { winners: number; pointsEach: number; total: number } {
-  const pointsEach = SCORING[outcome].points;
-  const winners = entries.filter((e) => e.points > 0).length;
-  return { winners, pointsEach, total: winners * pointsEach };
+/** How many players earn points for this outcome, and the total awarded. */
+export function awardSummary(entries: RoundEntry[], _outcome: Outcome): { winners: number; pointsEach: number; total: number } {
+  const scoring = entries.filter((entry) => entry.points > 0);
+  const total = entries.reduce((sum, entry) => sum + entry.points, 0);
+  // A single per-player value only exists when every winner earned the same
+  // amount. Mixed wins (e.g. Undercover + Mr. White at parity) report 0.
+  const pointsEach =
+    scoring.length > 0 && scoring.every((entry) => entry.points === scoring[0].points) ? scoring[0].points : 0;
+  return { winners: scoring.length, pointsEach, total };
 }
 
 /**

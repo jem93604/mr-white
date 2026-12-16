@@ -1,24 +1,20 @@
 import type { CSSProperties } from 'react';
 import { Avatar } from '../components/Avatar';
 import { Confetti } from '../components/Confetti';
-import { GameButton, type ButtonVariant } from '../components/GameButton';
+import { GameButton } from '../components/GameButton';
 import { RoleIcon } from '../components/RoleIcon';
 import type { Deal } from '../logic/deal';
 import { playerName } from '../logic/players';
-import { awardSummary, OUTCOMES, pointsForRole, ROLE_LABELS, SCORING } from '../logic/scoring';
-import type { Outcome, Player } from '../logic/types';
+import { awardSummary, ROLE_LABELS } from '../logic/scoring';
+import type { Player } from '../logic/types';
+import { winEntries, type WinState, type WinReason } from '../logic/voting';
 
 interface ResultScreenProps {
   deal: Deal;
   roster: Player[];
-  /** Selected (or saved) outcome, or null while the group hasn't decided. */
-  outcome: Outcome | null;
-  /** Bumped on every selection so the confetti replays. */
-  outcomeNonce: number;
+  win: WinState;
   saved: boolean;
   saveFailed: boolean;
-  onChooseOutcome: (outcome: Outcome) => void;
-  onClearOutcome: () => void;
   onConfirm: () => void;
   onDiscard: () => void;
   onPlayAgain: () => void;
@@ -26,47 +22,49 @@ interface ResultScreenProps {
   onBack: () => void;
 }
 
-const OUTCOME_VARIANT: Record<Outcome, ButtonVariant> = {
-  civilians: 'mint',
-  undercover: 'coral',
-  mrwhite: 'white',
-};
-
-const WIN_BANNER: Record<Outcome, string> = {
+const WIN_BANNER: Record<WinState['outcome'], string> = {
   civilians: 'Civilians win!',
   undercover: 'Undercover win!',
   mrwhite: 'Mr. White wins!',
 };
 
+const WIN_REASON: Record<WinReason, string> = {
+  'specials-eliminated': 'Every impostor was voted out.',
+  parity: 'The impostors reached parity with the Civilians.',
+  'mrwhite-guess': 'Mr. White guessed the Civilians’ word.',
+};
+
 export function ResultScreen({
   deal,
   roster,
-  outcome,
-  outcomeNonce,
+  win,
   saved,
   saveFailed,
-  onChooseOutcome,
-  onClearOutcome,
   onConfirm,
   onDiscard,
   onPlayAgain,
   onBackToLobby,
   onBack,
 }: ResultScreenProps) {
-  const cards = deal.playerIds.map((playerId, index) => {
-    const role = deal.roles.find((r) => r.playerId === playerId)?.role ?? 'civilian';
-    const rosterIdx = Math.max(0, roster.findIndex((p) => p.id === playerId));
-    const name = playerName(roster, playerId);
-    const points = outcome ? pointsForRole(role, outcome) : null;
-    return { playerId, role, rosterIdx, name, points, index };
+  const entries = winEntries(deal, win);
+  const summary = awardSummary(entries, win.outcome);
+
+  const cards = entries.map((entry, index) => {
+    const rosterIdx = Math.max(0, roster.findIndex((p) => p.id === entry.playerId));
+    return {
+      playerId: entry.playerId,
+      role: entry.role,
+      rosterIdx,
+      name: playerName(roster, entry.playerId),
+      points: entry.points,
+      index,
+    };
   });
 
-  const summary = outcome
-    ? awardSummary(
-        cards.map((c) => ({ playerId: c.playerId, role: c.role, points: c.points ?? 0 })),
-        outcome,
-      )
-    : null;
+  const scoringLine =
+    summary.pointsEach > 0
+      ? `${summary.winners} ${summary.winners === 1 ? 'player' : 'players'} × ${summary.pointsEach} pts = ${summary.total} pts`
+      : `${summary.winners} ${summary.winners === 1 ? 'player' : 'players'} scored ${summary.total} pts`;
 
   return (
     <div className="screen result-screen">
@@ -75,7 +73,7 @@ export function ResultScreen({
           <span aria-hidden="true">‹</span>
         </button>
         <div className="topbar__titles">
-          <span className="kicker">Cards up</span>
+          <span className="kicker">Case closed</span>
           <h1 className="topbar__title">The roles are out!</h1>
         </div>
       </header>
@@ -93,19 +91,16 @@ export function ResultScreen({
 
       <ul className="role-grid" aria-label="Player roles">
         {cards.map((card) => {
-          const isWinner = card.points !== null && card.points > 0;
-          const isLoser = card.points !== null && card.points === 0;
+          const isWinner = card.points > 0;
           return (
             <li
               key={card.playerId}
-              className={`role-card role-card--${card.role} ${isWinner ? 'is-winner' : ''} ${isLoser ? 'is-loser' : ''}`}
+              className={`role-card role-card--${card.role} ${isWinner ? 'is-winner' : ''} ${!isWinner ? 'is-loser' : ''}`}
               style={{ '--i': card.index } as CSSProperties}
             >
               <Avatar name={card.name} rosterIndex={card.rosterIdx} size="xs" />
               <span className="role-card__name">{card.name}</span>
-              {card.points !== null && (
-                <span className={`role-card__points ${isWinner ? 'is-win' : ''}`}>{isWinner ? `+${card.points}` : '0'}</span>
-              )}
+              <span className={`role-card__points ${isWinner ? 'is-win' : ''}`}>{isWinner ? `+${card.points}` : '0'}</span>
               <span className="role-card__role">
                 <RoleIcon role={card.role} />
                 {ROLE_LABELS[card.role]}
@@ -115,14 +110,13 @@ export function ResultScreen({
         })}
       </ul>
 
-      {saved && outcome && summary ? (
+      {saved ? (
         <section className="saved-panel" aria-live="polite">
           <span className="saved-panel__burst" aria-hidden="true">
             Round saved!
           </span>
           <p className="saved-panel__summary">
-            {WIN_BANNER[outcome]} {summary.winners} {summary.winners === 1 ? 'player' : 'players'} scored{' '}
-            {summary.total} {summary.total === 1 ? 'point' : 'points'}.
+            {WIN_BANNER[win.outcome]} {scoringLine}. {WIN_REASON[win.reason]}
           </p>
           {saveFailed && (
             <p className="form-notice" role="status">
@@ -138,52 +132,22 @@ export function ResultScreen({
         </section>
       ) : (
         <section className="outcome-section" aria-label="Record the outcome">
-          {outcome && summary ? (
-            <>
-              <div className={`winner-banner winner-banner--${outcome}`} role="status">
-                <span className="winner-banner__title">{WIN_BANNER[outcome]}</span>
-                <span className="winner-banner__sub">
-                  {summary.winners} {summary.winners === 1 ? 'player' : 'players'} × {summary.pointsEach} pts ={' '}
-                  <strong>{summary.total} pts</strong>
-                </span>
-              </div>
-              <GameButton variant="primary" size="lg" full onClick={onConfirm}>
-                Save round
-              </GameButton>
-              <div className="outcome-secondary">
-                <GameButton variant="secondary" size="md" full onClick={onClearOutcome}>
-                  Change winner
-                </GameButton>
-              </div>
-            </>
-          ) : (
-            <>
-              <h2 className="outcome-title">Who won?</h2>
-              <p className="outcome-sub">Pick a side, check the points, then save.</p>
-              <div className="outcome-buttons">
-                {OUTCOMES.map((o) => (
-                  <GameButton
-                    key={o}
-                    variant={OUTCOME_VARIANT[o]}
-                    size="lg"
-                    full
-                    className="outcome-btn"
-                    onClick={() => onChooseOutcome(o)}
-                  >
-                    <span className="outcome-btn__label">{SCORING[o].label}</span>
-                    <span className="outcome-btn__pts">+{SCORING[o].points} pts each</span>
-                  </GameButton>
-                ))}
-              </div>
-            </>
-          )}
+          <div className={`winner-banner winner-banner--${win.outcome}`} role="status">
+            <span className="winner-banner__title">{WIN_BANNER[win.outcome]}</span>
+            <span className="winner-banner__sub">
+              {scoringLine} · {WIN_REASON[win.reason]}
+            </span>
+          </div>
+          <GameButton variant="primary" size="lg" full onClick={onConfirm}>
+            Save round
+          </GameButton>
           <GameButton variant="ghost" size="sm" full onClick={onDiscard}>
             Discard round
           </GameButton>
         </section>
       )}
 
-      {outcome && !saved && <Confetti key={`${outcome}-${outcomeNonce}`} seed={outcomeNonce * 13 + outcome.length} />}
+      {!saved && <Confetti key={`${win.outcome}-${win.reason}`} seed={summary.total + win.outcome.length} />}
     </div>
   );
 }

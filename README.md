@@ -2,8 +2,24 @@
 
 A small offline pass-and-play party game for 3–12 players on one phone. Most players are
 Civilians with the same secret word, some are Undercover with a similar word, and Mr. White gets
-no word at all. Built with Vite + React + TypeScript, styled with plain CSS, and packaged as an
-Android app with Capacitor. No backend, no accounts, no network calls, no sound.
+no word at all. Players deal their cards, discuss clues round by round, and vote one player out
+at a time; each voted-out card is revealed publicly, and the game ends when a side wins. Built
+with Vite + React + TypeScript, styled with plain CSS, and packaged as an Android app with
+Capacitor. No backend, no accounts, no network calls, no sound.
+
+## How a game runs
+
+1. **Deal** — pass the phone around; each player privately flips their card.
+2. **Discussion** — the starter gives the first clue, then everyone gives one clue each.
+3. **Vote** — the group talks it out and the phone holder taps the player voted out.
+4. **Reveal** — that player's role is shown to everyone. A voted-out Mr. White gets one guess at
+   the Civilians' word: correct means Mr. White wins immediately, wrong means play continues.
+5. **Win check** — Civilians win when every special is out. If surviving specials equal or
+   outnumber surviving Civilians, the specials win (Undercover if any Undercover is alive,
+   otherwise Mr. White).
+6. Otherwise the next discussion round begins. When a side wins, the final screen shows every
+   role and saves the round to the leaderboard.
+
 
 ## Run in the browser
 
@@ -41,6 +57,7 @@ available in the build environment — see "Not verified" below.
 | Scoring constants (points per outcome, labels) | `src/logic/scoring.ts` — `SCORING` |
 | Word pairs (125 pairs, 10 categories) | `src/data/words.ts` — `WORDS` |
 | Game rules helpers (validation, dealing, word-pair rotation) | `src/logic/deal.ts` |
+| Voting, elimination win checks, survivor scoring | `src/logic/voting.ts` |
 | Leaderboard ranking, tie-breaks, latest-round deletion | `src/logic/leaderboard.ts` |
 | Roster, rename rules, stable avatar colors | `src/logic/players.ts`, `src/logic/constants.ts` |
 | Storage wrapper (JSON + error handling) | `src/storage.ts` |
@@ -52,12 +69,16 @@ available in the build environment — see "Not verified" below.
 
 ### Scoring
 
-All scoring is configured in `SCORING` in `src/logic/scoring.ts`:
+Points per role are configured in `SCORING` in `src/logic/scoring.ts`. Only players still in the
+game when it ends score:
 
-- Civilians win → every Civilian gets **2** points.
-- Undercover wins → every Undercover gets **4** points.
-- Mr. White wins → every Mr. White gets **6** points.
-- The losing side gets 0; nobody ever loses points.
+- Civilians win → every surviving Civilian gets **2** points.
+- Specials reach parity with at least one Undercover alive → surviving Undercover get **4**,
+  surviving Mr. White get **6**.
+- Specials reach parity with only Mr. White alive → surviving Mr. White get **6**.
+- A voted-out Mr. White who guesses the Civilians' word correctly gets **6** even though he is
+  out; any other surviving Mr. White also gets **6**.
+- Everyone else gets 0; nobody ever loses points.
 
 Points are stored per round per player. Leaderboard totals, wins and rounds played are always
 recomputed from the stored rounds, never kept as separate drifting numbers.
@@ -79,8 +100,9 @@ Missing, corrupt or wrong-version data falls back to clean defaults without thro
 
 - Safe areas: `viewport-fit=cover` + `env(safe-area-inset-*)` padding on the app shell.
 - Android back button (Capacitor App plugin): on the reveal screen it only hides the current
-  player's card (or steps back to the previous hidden card); elsewhere it goes to the previous
-  screen; on the title screen it exits the app.
+  player's card (or steps back to the previous hidden card); on the vote result it undoes that
+  vote and returns to the vote; elsewhere it goes to the previous screen; on the title screen it
+  exits the app.
 - Backgrounding: `appStateChange` (App plugin) and `visibilitychange` (browser) flip a showing
   card face down again.
 - Haptics (Capacitor Haptics): light tap on button presses, medium impact on the card flip,
@@ -94,9 +116,11 @@ npm test
 ```
 
 Vitest covers the pure logic in `src/logic/*` and the storage wrapper: role dealing over many
-seeded random runs, scoring for each outcome, leaderboard ordering and tie-breaks, latest-round
-deletion, rename/history linkage, storage round-trip and corrupt-JSON fallbacks (with a mocked
-Preferences plugin), and word-list integrity (≥ 100 pairs, no duplicate words, no identical pairs).
+seeded random runs, scoring for each outcome, voting elimination/win checks (all specials out,
+parity, mixed specials, survivor-only points, Mr. White's guess), leaderboard ordering and
+tie-breaks, latest-round deletion, rename/history linkage, storage round-trip and corrupt-JSON
+fallbacks (with a mocked Preferences plugin), and word-list integrity (≥ 100 pairs, no duplicate
+words, no identical pairs).
 
 ## Screenshots (visual review)
 
@@ -107,9 +131,10 @@ npm run screenshots
 
 `scripts/screenshots.mjs` serves `dist/` locally, drives the real app with Playwright
 (`playwright-core` + Chromium, override the binary with `CHROMIUM_PATH`), and writes 390×844
-screenshots of every screen and state — including the card-flip and role-reveal animations at
-start / middle / end — into `./screenshots/`. `scripts/render-assets.mjs` renders the SVGs in
-`src/assets/` to PNG previews and a contact sheet in `src/assets/renders/`.
+screenshots of every screen and state — voting, elimination reveals, Mr. White's guess, and the
+card-flip / role-reveal animations at start / middle / end — into `./screenshots/`.
+`scripts/render-assets.mjs` renders the SVGs in `src/assets/` to PNG previews and a contact sheet
+in `src/assets/renders/`.
 
 ## Not verified in this environment
 

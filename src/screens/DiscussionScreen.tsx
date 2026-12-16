@@ -1,28 +1,27 @@
-import { useState } from 'react';
 import { Avatar } from '../components/Avatar';
 import { GameButton } from '../components/GameButton';
 import { burstStar } from '../assets';
 import type { Player } from '../logic/types';
 
 interface DiscussionScreenProps {
+  /** 1-based discussion round. */
+  roundNumber: number;
+  /** Players still in the game. */
+  remaining: number;
   starter: Player;
   starterIndex: number;
-  onReveal: () => void;
+  onStartVoting: () => void;
   onBack: () => void;
 }
 
-export function DiscussionScreen({ starter, starterIndex, onReveal, onBack }: DiscussionScreenProps) {
-  // First tap arms the button, second tap confirms. No browser confirm() dialogs.
-  const [armed, setArmed] = useState(false);
-
-  const handleReveal = () => {
-    if (!armed) {
-      setArmed(true);
-      return;
-    }
-    onReveal();
-  };
-
+export function DiscussionScreen({
+  roundNumber,
+  remaining,
+  starter,
+  starterIndex,
+  onStartVoting,
+  onBack,
+}: DiscussionScreenProps) {
   return (
     <div className="screen discussion-screen">
       <header className="topbar">
@@ -30,7 +29,7 @@ export function DiscussionScreen({ starter, starterIndex, onReveal, onBack }: Di
           <span aria-hidden="true">‹</span>
         </button>
         <div className="topbar__titles">
-          <span className="kicker">Discussion time</span>
+          <span className="kicker">Discussion · Round {roundNumber}</span>
           <h1 className="topbar__title">Who is the impostor?</h1>
         </div>
       </header>
@@ -38,7 +37,9 @@ export function DiscussionScreen({ starter, starterIndex, onReveal, onBack }: Di
       <div className="discussion-hero">
         <img className="discussion-hero__star discussion-hero__star--left" src={burstStar} alt="" aria-hidden="true" />
         <img className="discussion-hero__star discussion-hero__star--right" src={burstStar} alt="" aria-hidden="true" />
-        <p className="discussion-hero__lead">Everyone knows their role. Start talking!</p>
+        <p className="discussion-hero__lead">
+          {remaining} {remaining === 1 ? 'player' : 'players'} left. Give your clues — don&rsquo;t say your word.
+        </p>
         <div className="starter-card">
           <Avatar name={starter.name} rosterIndex={starterIndex} size="xl" />
           <p className="starter-card__title">
@@ -52,18 +53,13 @@ export function DiscussionScreen({ starter, starterIndex, onReveal, onBack }: Di
         <ul className="rule-list">
           <li>One clue each, going around the circle.</li>
           <li>Never say your word out loud.</li>
-          <li>Sniff out the fake — then vote!</li>
+          <li>Sniff out the fake — then vote someone out.</li>
         </ul>
       </div>
 
       <div className="discussion-cta">
-        {armed && (
-          <p className="form-notice form-notice--soft" role="status">
-            Tap again to show every card and end the round.
-          </p>
-        )}
-        <GameButton variant={armed ? 'coral' : 'primary'} size="lg" full onClick={handleReveal}>
-          {armed ? 'Tap again to confirm' : 'Reveal roles'}
+        <GameButton variant="primary" size="lg" full onClick={onStartVoting}>
+          Start voting
         </GameButton>
       </div>
     </div>
