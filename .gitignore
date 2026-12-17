@@ -5,6 +5,10 @@ dist/
 .DS_Store
 
 # Android build output (the android/ project itself is checked in)
+# .NET build output
+server/**/bin/
+server/**/obj/
+
 android/.gradle/
 android/build/
 android/app/build/
