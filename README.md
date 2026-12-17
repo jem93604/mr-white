@@ -21,6 +21,23 @@ Capacitor. No backend, no accounts, no network calls, no sound.
    role and saves the round to the leaderboard.
 
 
+## Online multiplayer backend (Phase 1)
+
+A separate .NET 10 online mode lives under `server/`: JSON REST commands, a SignalR hub that
+pushes personalized state to each player's phone, and an in-memory room store. The offline
+pass-and-play game described here is unchanged; wiring the React/Capacitor app to the online
+server is Phase 2.
+
+- Server details, guided C# tour and quick start: [`server/README.md`](server/README.md)
+- Client contract for Phase 2: [`docs/online-protocol.md`](docs/online-protocol.md)
+
+```bash
+export DOTNET_ROOT="$HOME/.dotnet"; export PATH="$HOME/.dotnet:$PATH"
+dotnet run --project server/Server --urls http://localhost:5080   # open /test.html in several tabs
+dotnet test server/MrWhite.slnx                                   # 89 server tests
+node scripts/online-smoke.mjs                                     # Playwright 4-tab smoke test
+```
+
 ## Run in the browser
 
 ```bash
