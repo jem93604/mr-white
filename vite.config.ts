@@ -69,6 +69,9 @@ self.addEventListener('fetch', (event) => {
   const url = new URL(request.url);
   if (url.origin !== self.location.origin) return;
 
+  // Online traffic must never come from the offline precache.
+  if (url.pathname.includes('/api/') || url.pathname.includes('/hubs/')) return;
+
   if (request.mode === 'navigate') {
     event.respondWith(
       caches.match('./index.html').then((cached) => cached || fetch(request)),
@@ -86,6 +89,10 @@ self.addEventListener('fetch', (event) => {
   };
 }
 
+// Local development forwards online traffic to the .NET server so the browser
+// sees same-origin requests and no CORS setup is needed.
+const devProxyTarget = process.env.VITE_DEV_PROXY_TARGET || 'http://localhost:5080';
+
 // https://vite.dev/config/
 export default defineConfig({
   plugins: [react(), offlineServiceWorkerPlugin()],
@@ -94,6 +101,19 @@ export default defineConfig({
   build: {
     outDir: 'dist',
     emptyOutDir: true,
+  },
+  server: {
+    proxy: {
+      '/api': {
+        target: devProxyTarget,
+        changeOrigin: true,
+      },
+      '/hubs': {
+        target: devProxyTarget,
+        changeOrigin: true,
+        ws: true,
+      },
+    },
   },
   test: {
     environment: 'node',

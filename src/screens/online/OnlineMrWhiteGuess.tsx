@@ -1,0 +1,56 @@
+import { useState, type FormEvent } from 'react';
+import { GameButton } from '../../components/GameButton';
+import { playerName } from '../../online/onlineLogic';
+import type { OnlinePhaseProps } from './phaseProps';
+
+export function OnlineMrWhiteGuess({ view, pending, send }: OnlinePhaseProps) {
+  const { you, players } = view;
+  const [guess, setGuess] = useState('');
+  const guesserId = view.guess?.guesserId ?? view.elimination?.playerId ?? null;
+  const guesserName = playerName(players, guesserId);
+
+  const submit = (event: FormEvent) => {
+    event.preventDefault();
+    const trimmed = guess.trim();
+    if (!trimmed || pending) return;
+    send('guess', { guess: trimmed });
+  };
+
+  return (
+    <div className="online-phase online-guess" data-testid="online-mrwhite-guess">
+      <div className="online-banner online-banner--white">Mr. White was voted out!</div>
+      <h1 className="online-title">One last guess</h1>
+
+      {you.canGuess ? (
+        <form className="online-panel" onSubmit={submit}>
+          <p className="online-hint">One guess: what is the Civilians&rsquo; word?</p>
+          <input
+            className="text-input"
+            value={guess}
+            onChange={(event) => setGuess(event.target.value)}
+            maxLength={40}
+            autoComplete="off"
+            enterKeyHint="send"
+            placeholder="Type the word"
+            data-testid="online-guess-input"
+            disabled={pending}
+          />
+          <GameButton
+            variant="white"
+            size="lg"
+            full
+            type="submit"
+            disabled={!guess.trim() || pending}
+            data-testid="online-guess-btn"
+          >
+            {pending ? 'Sending…' : 'Submit guess'}
+          </GameButton>
+        </form>
+      ) : (
+        <p className="online-note" role="status">
+          Waiting for {guesserName} to guess the Civilians&rsquo; word…
+        </p>
+      )}
+    </div>
+  );
+}

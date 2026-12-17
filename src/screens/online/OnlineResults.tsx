@@ -1,0 +1,101 @@
+import { Avatar } from '../../components/Avatar';
+import { GameButton } from '../../components/GameButton';
+import { RoleIcon } from '../../components/RoleIcon';
+import { outcomeLabel, playerName, reasonLabel, roleLabel } from '../../online/onlineLogic';
+import type { OnlinePhaseProps } from './phaseProps';
+
+export function OnlineResults({ view, pending, send }: OnlinePhaseProps) {
+  const { you, players, results } = view;
+
+  if (!results) {
+    return (
+      <div className="online-phase">
+        <p className="online-hint">No results yet.</p>
+      </div>
+    );
+  }
+
+  const totalPoints = results.entries.reduce((sum, entry) => sum + entry.points, 0);
+
+  return (
+    <div
+      className="online-phase online-results"
+      data-testid="online-results"
+      data-outcome={results.outcome}
+      data-reason={results.reason}
+    >
+      <div className={`online-banner online-banner--${results.outcome}`}>
+        <span className="online-banner__title">{outcomeLabel(results.outcome)}</span>
+        <span className="online-banner__sub">{reasonLabel(results.reason)}</span>
+      </div>
+
+      <div className="online-word-pair">
+        <div className="online-word online-word--civilian">
+          <span className="online-word__label">Civilians&rsquo; word</span>
+          <span className="online-word__value" data-testid="online-civilian-word">
+            {results.civilianWord}
+          </span>
+        </div>
+        <div className="online-word online-word--undercover">
+          <span className="online-word__label">Undercover&rsquo;s word</span>
+          <span className="online-word__value" data-testid="online-undercover-word">
+            {results.undercoverWord}
+          </span>
+        </div>
+      </div>
+
+      <ul className="online-results-list" aria-label="Player results">
+        {results.entries.map((entry) => {
+          const player = players.find((candidate) => candidate.id === entry.playerId);
+          const name = playerName(players, entry.playerId);
+          return (
+            <li
+              key={entry.playerId}
+              className={`online-result-row ${entry.points > 0 ? 'is-winner' : ''}`}
+              data-testid="online-result-row"
+              data-player-id={entry.playerId}
+              data-player-name={name}
+              data-role={entry.role}
+              data-points={entry.points}
+            >
+              <Avatar name={name} rosterIndex={player ? players.indexOf(player) : 0} size="xs" />
+              <span className="online-result-row__name">
+                {name}
+                {entry.playerId === you.playerId && <span className="online-badge">You</span>}
+              </span>
+              <span className="online-result-row__role">
+                <RoleIcon role={entry.role} />
+                {roleLabel(entry.role)}
+              </span>
+              <span className="online-result-row__points">+{entry.points}</span>
+            </li>
+          );
+        })}
+      </ul>
+
+      <div className="online-total-row">
+        <span>Total points</span>
+        <span className="online-total-row__value" data-testid="online-total-points">
+          {totalPoints}
+        </span>
+      </div>
+
+      <div className="online-cta">
+        {you.canRestart ? (
+          <GameButton
+            variant="primary"
+            size="lg"
+            full
+            disabled={pending}
+            onClick={() => send('restart')}
+            data-testid="online-restart-btn"
+          >
+            {pending ? 'Saving…' : 'Back to lobby'}
+          </GameButton>
+        ) : (
+          <p className="online-hint online-hint--center">Waiting for the host to restart…</p>
+        )}
+      </div>
+    </div>
+  );
+}
