@@ -494,37 +494,53 @@ and controls expose stable `data-testid` attributes: `name-input`, `create-btn`,
 
 ---
 
-## 9. Phase 2 integration outline (React/Capacitor)
+## 9. Phase 2 client implementation notes (React/Capacitor)
 
-1. **Dependencies:** add `@microsoft/signalr` for the hub; `@capacitor/preferences` is already in
-   the project for storage.
-2. **Config:** add a configurable online server base URL (env var at build time or a value stored
-   in Preferences). Use `${baseUrl}/api/...` for REST and `${baseUrl}/hubs/game` for SignalR.
-3. **Session:** after create/join, store `{ roomCode, playerId, token, name }` in
-   `@capacitor/preferences` (do not put tokens in logs or leaderboard data). On launch, read it,
-   `GET /api/rooms/{code}/state` with `X-Player-Token`; on success connect + `JoinRoom`, on
-   failure remove the stored session and show the online entry screen. Provide a "leave" action
-   that removes it, disconnects, and forgets the room.
-4. **SignalR client:** build with `.withUrl(`${baseUrl}/hubs/game`).withAutomaticReconnect()`,
-   register `StateMessage` before starting, keep a `lastVersion` guard in a ref/store, and call
-   `JoinRoom(roomCode, token)` after `start()` and again in `onreconnected`. Handle
-   `onreconnecting`/`onclose` in UI status.
-5. **Render by phase:** `lobby` (code, settings, roster, host settings + start), `dealing` (own
-   role/word from `you`, `card-seen` button when `you.canMarkCardSeen`, seen progress from
-   `players[].hasSeenCard`), `discussion` (round, starter from `starterId`, alive/out, host
-   `open-voting` when `you.canOpenVoting`), `voting` (targets = living players except self,
-   filtered by `voting.revoteCandidateIds` when non-empty; highlight `you.votedFor`; show
-   `voting.votedPlayerIds` / `totalLivingPlayers`), `elimination` (public `elimination.playerId` +
-   `role`, host continue), `mrwhite-guess` (guesser name; input when `you.canGuess`), `results`
-   (outcome/reason, both words, entries table, host restart). Disable/hide actions using the
-   `you.can*` flags; still surface server `{ error }` messages (and generic fallbacks) in an error
-   banner.
-6. **Do not** compute rules locally for online mode. Keep the offline pass-and-play flow and local
-   leaderboard/history untouched; online rooms are separate. On app background/foreground, check
-   the connection and re-fetch state/re-`JoinRoom` if needed (server cleanup may have removed an
-   idle room).
-7. **Verify** against the real server with `node scripts/online-smoke.mjs`, which drives
-   `/test.html` end-to-end (privacy, reconnect, voting loop, results, restart).
+The real app now implements the online flow in place of the earlier outline:
+
+- **Files:** `src/online/onlineTypes.ts` (mirrors of `PlayerView`, settings, phases, roles,
+  outcomes), `onlineLogic.ts` (`votingTargets`, stale-version guard, labels, session parsing),
+  `onlineApi.ts` (base URL and fetch wrapper for health/categories/create/join/state/commands),
+  `onlineStorage.ts` (`@capacitor/preferences`), and `useOnlineGame.ts` (session restore, hub
+  lifecycle, commands). UI lives in `src/screens/OnlineScreen.tsx`,
+  `OnlineEntryScreen.tsx`, `OnlineGameScreen.tsx`, the phase components under
+  `src/screens/online/` (`OnlineLobby`, `OnlineDealing`, `OnlineDiscussion`, `OnlineVoting`,
+  `OnlineElimination`, `OnlineMrWhiteGuess`, `OnlineResults`) and `src/online.css`, wired into
+  `src/App.tsx` and `src/screens/TitleScreen.tsx`.
+- **Hook (`useOnlineGame`):** on mount loads the saved name/session and categories; a saved
+  session is revalidated with `GET /api/rooms/{code}/state`, then the hub is built with
+  `withAutomaticReconnect()`, `StateMessage` is subscribed before `JoinRoom`, stale versions
+  are ignored, and `onreconnected` invokes `JoinRoom` again. `onreconnecting`/`onclose` drive
+  the connection pill and manual Reconnect. Commands are REST calls; if the hub is down the
+  hook re-fetches state after a successful command. `leave()` stops the hub, clears the saved
+  session and returns to the entry screen. Online results are **not** persisted to the
+  offline leaderboard/history (offline pass-and-play storage is untouched).
+- **Storage keys:** `@capacitor/preferences` holds `mrwhite.onlineSession`
+  (`{ roomCode, playerId, token, name }` JSON) and `mrwhite.onlineName`. Tokens are never
+  displayed or logged. Corrupt/missing values are ignored; a `401`/`404` during restore clears
+  the session and shows the entry screen with an expired note.
+- **Resume-on-title flow:** the title screen checks for a saved session and labels the button
+  **Play online** or **Resume online**. Opening the online screen with a saved session
+  automatically revalidates it and rejoins the current phase (e.g. mid-game discussion).
+  Backing out of the online screen keeps the saved session so Resume still works; **Leave
+  room** clears it explicitly. On web, Preferences uses `localStorage`, so one browser profile
+  holds one session — use separate profiles/devices per player.
+- **Dev proxy and env vars:** `vite.config.ts` proxies `/api` and `/hubs` (WebSocket) to
+  `VITE_DEV_PROXY_TARGET` (default `http://localhost:5080`). Non-proxied/production builds set
+  `VITE_ONLINE_API_URL` (trimmed trailing slash, default `''` = same origin). The generated
+  offline service worker skips `/api/` and `/hubs/` so online responses are never served from
+  the offline precache.
+- **CORS/device caveats:** cross-origin builds need their exact origin in `AllowedOrigins`
+  (Android Capacitor `https://localhost`/`http://localhost`, iOS `capacitor://localhost`, or a
+  custom origin). A Capacitor build must set `VITE_ONLINE_API_URL` to a reachable HTTPS server
+  (not `localhost` on a phone) because Android blocks cleartext HTTP by default. Real Android
+  device/Capacitor build serving and production HTTPS/CORS origin setup are not yet verified.
+- **Verification:** `node scripts/online-app-smoke.mjs` drives the real client in four isolated
+  Playwright browser contexts against a compiled server started from `server/Server` through
+  the Vite dev proxy (settings validation, deal privacy, reload/resume, tie revote, two
+  eliminations, results, restart, leave). `node scripts/online-smoke.mjs` still covers the
+  `/test.html` protocol test page; server rules are covered by `dotnet test server/MrWhite.slnx`
+  and client logic/API/storage by `npm test`.
 
 ## Not covered in Phase 1
 

@@ -1,9 +1,10 @@
-# Mr. White Online — Backend (Phase 1)
+# Mr. White Online — Backend (Phase 1) + React/Capacitor client (Phase 2)
 
 The online multiplayer backend: a .NET 10 ASP.NET Core server with JSON REST commands, a SignalR
-hub for server→client state pushes, and an in-memory room store. The existing offline
-pass-and-play app in `src/` is untouched; React/Capacitor integration is Phase 2. The client
-contract lives in [`docs/online-protocol.md`](../docs/online-protocol.md).
+hub for server→client state pushes, and an in-memory room store. The offline pass-and-play game
+remains separate; the Phase 2 React/Capacitor online client lives in `src/online/` and
+`src/screens/Online*.tsx` (see "Phase 2 status" below). The client contract lives in
+[`docs/online-protocol.md`](../docs/online-protocol.md).
 
 ## Prerequisites
 
@@ -47,6 +48,47 @@ node scripts/export-words.mjs            # regenerate GameCore/Data/words.json f
 `scripts/online-smoke.mjs` builds the solution, starts the server on a free local port, drives
 four `/test.html` tabs through lobby → deal → privacy check → reconnect → voting loop → results
 → restart, and fails on any unexpected browser console/page error.
+
+## Phase 2 status — React/Capacitor online client
+
+The online client is implemented in `src/online/` (`onlineTypes.ts`, `onlineApi.ts`,
+`onlineStorage.ts`, `onlineLogic.ts`, `useOnlineGame.ts`) and `src/screens/OnlineScreen.tsx`,
+`OnlineEntryScreen.tsx`, `OnlineGameScreen.tsx`, `src/screens/online/*` (lobby, dealing,
+discussion, voting, elimination, Mr. White guess, results), wired into `src/App.tsx` and the
+title screen. Sessions are stored in `@capacitor/preferences` under `mrwhite.onlineSession`
+and `mrwhite.onlineName`; "Resume online" on the title screen revalidates and rejoins the saved
+room. Online results are not written to the offline leaderboard/history.
+
+Run client and server together locally (from the repository root, in two shells):
+
+```bash
+# shell 1 — backend on http://localhost:5080
+export DOTNET_ROOT="$HOME/.dotnet"; export PATH="$HOME/.dotnet:$PATH"
+dotnet run --project server/Server --urls http://localhost:5080
+
+# shell 2 — Vite dev server on http://localhost:5173
+npm run dev
+```
+
+`vite.config.ts` proxies `/api` and `/hubs` (including WebSocket) to
+`VITE_DEV_PROXY_TARGET` (default `http://localhost:5080`), so dev requests are same-origin and
+need no CORS setup. Give each player a separate browser profile/device because web sessions
+share `localStorage` between tabs. The generated production service worker skips `/api/` and
+`/hubs/`, keeping online traffic out of the offline precache.
+
+For non-proxied or production builds, set `VITE_ONLINE_API_URL` to the server base URL. A
+Capacitor build must point at a reachable server (not `localhost`, which on a phone is the
+phone itself) over HTTPS, and the WebView origin(s) (`https://localhost`,
+`capacitor://localhost`, or your custom origin) must be listed in `AllowedOrigins`; Android
+blocks cleartext HTTP by default. Real-device/Capacitor serving and production HTTPS/CORS
+setup are not yet verified.
+
+`node scripts/online-app-smoke.mjs` exercises the real client end to end: it builds and starts
+the compiled server from `server/Server`, starts Vite with the proxy, and drives four isolated
+Playwright browser contexts through create/join, host settings validation, dealing/privacy,
+reload + resume, a tie revote, elimination, results, restart and leave. See
+`docs/online-protocol.md` §9 for client implementation notes. `/test.html` remains a
+protocol-learning/debugging tool, not the app UI.
 
 ## Project layout
 
@@ -263,5 +305,5 @@ Rules live in `GameCore` and are independent of HTTP:
 
 - Rooms are in memory only; restarting the server wipes rooms and tokens.
 - No host migration, accounts, database, timers, or online leaderboard.
-- `/test.html` is a learning/testing tool, not production UI; React/Capacitor integration
-  (Phase 2) should follow `docs/online-protocol.md`.
+- `/test.html` is a learning/testing tool, not production UI; the Phase 2 React/Capacitor
+  client implements the flow described in `docs/online-protocol.md`.
