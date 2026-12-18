@@ -5,7 +5,7 @@ Original, self-contained SVG assets for the Mr. White party game. Every file is 
 | File | viewBox | Intended usage |
 | --- | --- | --- |
 | `logo.svg` | `0 0 520 190` | Chunky cream "MR. WHITE" wordmark with ink outline, flat shadow and tilted yellow question mark. Use on home/header screens over dark or cream panels. |
-| `mascot.svg` | `0 0 240 280` | Mr. White: round white-suited figure in a violet hat with yellow band, mint tie, coral pocket square, holding a big yellow question mark. Transparent background; hero/empty-state mascot. |
+| `mascot.svg` | `0 0 240 280` | Mr. White: muscular, Colonel-inspired silver-haired man in a fitted white shirt with rolled sleeves, string bow tie, glasses, goatee, coral pocket square, flexing one arm and holding a big yellow question mark. Transparent background; hero/empty-state mascot. |
 | `role-civilian.svg` | `0 0 120 120` | Mint rounded-square badge with cream shield and check mark. Civilian role card/reveal icon. |
 | `role-undercover.svg` | `0 0 120 120` | Coral rounded-square badge with tilted dark hat and glasses. Undercover role card/reveal icon. |
 | `role-mrwhite.svg` | `0 0 120 120` | Dark panel rounded-square badge with thin white inner ring and pure white question mark. Mr. White role card/reveal icon. |

@@ -1,69 +1,129 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="240" height="280" viewBox="0 0 240 280">
   <!-- flat ground shadow -->
-  <ellipse cx="108" cy="258" rx="84" ry="11" fill="#0B0919"/>
+  <ellipse cx="110" cy="264" rx="84" ry="10" fill="#0B0919"/>
 
-  <!-- big yellow question mark -->
+  <!-- big yellow question mark (shadow + main) -->
   <g transform="translate(4 5)">
-    <g transform="translate(193 186) scale(1.4)" fill="none" stroke="#0B0919" stroke-width="25" stroke-linecap="round" stroke-linejoin="round">
+    <g transform="translate(196 174) scale(1.32)" fill="none" stroke="#0B0919" stroke-width="25" stroke-linecap="round" stroke-linejoin="round">
       <path d="M -9 -47 C -9 -62 9 -62 9 -47 C 9 -36 0 -34 0 -22 L 0 -13"/>
       <circle cx="0" cy="8" r="14.5" fill="#0B0919" stroke="none"/>
     </g>
   </g>
-  <g transform="translate(193 186) scale(1.4)">
+  <g transform="translate(196 174) scale(1.32)">
     <path d="M -9 -47 C -9 -62 9 -62 9 -47 C 9 -36 0 -34 0 -22 L 0 -13" fill="none" stroke="#0B0919" stroke-width="25" stroke-linecap="round" stroke-linejoin="round"/>
     <circle cx="0" cy="8" r="14.5" fill="#0B0919"/>
     <path d="M -9 -47 C -9 -62 9 -62 9 -47 C 9 -36 0 -34 0 -22 L 0 -13" fill="none" stroke="#FFC93C" stroke-width="13" stroke-linecap="round" stroke-linejoin="round"/>
     <circle cx="0" cy="8" r="8" fill="#FFC93C"/>
   </g>
 
-  <!-- short legs and shoes -->
-  <rect x="74" y="212" width="20" height="42" rx="10" fill="#FFFFFF" stroke="#0B0919" stroke-width="7"/>
-  <rect x="102" y="212" width="20" height="42" rx="10" fill="#FFFFFF" stroke="#0B0919" stroke-width="7"/>
-  <rect x="62" y="242" width="38" height="18" rx="9" fill="#221D44" stroke="#0B0919" stroke-width="7"/>
-  <rect x="98" y="242" width="38" height="18" rx="9" fill="#221D44" stroke="#0B0919" stroke-width="7"/>
-  <path d="M 72 250 L 82 250 M 108 250 L 118 250" fill="none" stroke="#B9AEFA" stroke-width="3" stroke-linecap="round"/>
+  <!-- legs & shoes -->
+  <path d="M 78 202 L 103 202 L 99 248 L 76 248 Z" fill="#221D44" stroke="#0B0919" stroke-width="6.5" stroke-linejoin="round"/>
+  <path d="M 105 202 L 130 202 L 132 248 L 109 248 Z" fill="#221D44" stroke="#0B0919" stroke-width="6.5" stroke-linejoin="round"/>
+  <path d="M 84 212 L 83 238 M 123 212 L 124 238" fill="none" stroke="#6C4CF1" stroke-width="3" stroke-linecap="round" opacity="0.45"/>
 
-  <!-- round white-suited body -->
-  <ellipse cx="98" cy="160" rx="66" ry="70" fill="#FFFFFF" stroke="#0B0919" stroke-width="7"/>
+  <rect x="65" y="244" width="37" height="17" rx="8.5" fill="#15122B" stroke="#0B0919" stroke-width="6.5"/>
+  <rect x="106" y="244" width="37" height="17" rx="8.5" fill="#15122B" stroke="#0B0919" stroke-width="6.5"/>
+  <path d="M 74 251 L 85 251 M 116 251 L 127 251" fill="none" stroke="#B9AEFA" stroke-width="2.8" stroke-linecap="round"/>
 
-  <!-- suit: lapels, mint tie, pocket square, button -->
-  <path d="M 78 148 L 98 180 L 118 148" fill="none" stroke="#0B0919" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
+  <!-- flexing right arm (viewer's left) -->
+  <!-- forearm -->
+  <path d="M 29 132 C 17 118 22 98 34 89" fill="none" stroke="#0B0919" stroke-width="27" stroke-linecap="round"/>
+  <path d="M 29 132 C 17 118 22 98 34 89" fill="none" stroke="#FFB68A" stroke-width="15" stroke-linecap="round"/>
+  <!-- upper arm & huge bicep peak -->
+  <path d="M 56 122 C 45 138 33 140 25 130 C 21 118 32 107 46 112 Z" fill="#FFB68A" stroke="#0B0919" stroke-width="6.5" stroke-linejoin="round"/>
+  <path d="M 31 124 C 36 118 44 117 49 121" fill="none" stroke="#FFD5BA" stroke-width="3.5" stroke-linecap="round"/>
+  <!-- curled fist with thumb -->
+  <path d="M 23 82 C 23 73 30 70 38 70 C 46 70 50 75 50 82 C 50 90 45 95 36 95 C 27 95 23 90 23 82 Z" fill="#FFB68A" stroke="#0B0919" stroke-width="6" stroke-linejoin="round"/>
+  <path d="M 30 77 L 30 85 M 37 76 L 37 85 M 43 78 L 43 85" fill="none" stroke="#0B0919" stroke-width="2.8" stroke-linecap="round"/>
+  <path d="M 41 87 C 46 87 49 90 46 94 C 42 96 36 95 35 91" fill="#FFB68A" stroke="#0B0919" stroke-width="4" stroke-linecap="round"/>
 
-  <path d="M 58 183 L 64 172 L 72 181 L 77 175 L 82 187 L 57 190 Z" fill="#FF5C7A" stroke="#0B0919" stroke-width="5" stroke-linejoin="round"/>
-  <path d="M 54 186 Q 69 191 84 186 L 81 199 Q 69 204 57 199 Z" fill="#FFFFFF" stroke="#0B0919" stroke-width="5" stroke-linejoin="round"/>
+  <!-- left arm (viewer's right) reaching to grip the ? -->
+  <path d="M 152 126 C 166 136 172 150 182 154" fill="none" stroke="#0B0919" stroke-width="26" stroke-linecap="round"/>
+  <path d="M 152 126 C 166 136 172 150 182 154" fill="none" stroke="#FFB68A" stroke-width="14" stroke-linecap="round"/>
 
-  <path d="M 90 157 L 106 157 L 102 172 L 94 172 Z" fill="#3DDC97" stroke="#0B0919" stroke-width="4.5" stroke-linejoin="round"/>
-  <path d="M 93 172 L 103 172 L 108 198 L 98 209 L 88 198 Z" fill="#3DDC97" stroke="#0B0919" stroke-width="4.5" stroke-linejoin="round"/>
-  <circle cx="98" cy="219" r="3.6" fill="#0B0919"/>
+  <!-- ripped torso in tight white dress shirt -->
+  <path d="M 50 112 C 46 102 68 96 104 96 C 140 96 162 102 158 112 L 150 150 C 146 168 134 186 132 203 L 76 203 C 74 186 62 168 58 150 Z" fill="#FFFFFF" stroke="#0B0919" stroke-width="7" stroke-linejoin="round"/>
 
-  <!-- friendly face -->
-  <path d="M 72 108 Q 79 104 86 107 M 110 107 Q 117 104 124 108" fill="none" stroke="#0B0919" stroke-width="3.5" stroke-linecap="round"/>
-  <ellipse cx="79" cy="122" rx="5.5" ry="7.5" fill="#0B0919"/>
-  <ellipse cx="117" cy="122" rx="5.5" ry="7.5" fill="#0B0919"/>
-  <circle cx="77.3" cy="119.4" r="2" fill="#FFFFFF"/>
-  <circle cx="115.3" cy="119.4" r="2" fill="#FFFFFF"/>
-  <circle cx="64" cy="138" r="8" fill="#FF5C7A" opacity="0.82"/>
-  <circle cx="132" cy="138" r="8" fill="#FF5C7A" opacity="0.82"/>
-  <path d="M 88 136 Q 98 146 108 136" fill="none" stroke="#0B0919" stroke-width="5.2" stroke-linecap="round"/>
+  <!-- rolled-up white shirt sleeves -->
+  <path d="M 45 110 C 39 120 43 134 55 136 L 67 122 L 58 104 Z" fill="#FFFFFF" stroke="#0B0919" stroke-width="6.5" stroke-linejoin="round"/>
+  <path d="M 163 110 C 169 120 165 134 153 136 L 141 122 L 150 104 Z" fill="#FFFFFF" stroke="#0B0919" stroke-width="6.5" stroke-linejoin="round"/>
 
-  <!-- left gloved arm resting on hip -->
-  <path d="M 48 160 C 28 164 22 182 32 198" fill="none" stroke="#0B0919" stroke-width="21" stroke-linecap="round"/>
-  <path d="M 48 160 C 28 164 22 182 32 198" fill="none" stroke="#FFFFFF" stroke-width="9.5" stroke-linecap="round"/>
-  <circle cx="45" cy="195" r="6.5" fill="#FFFFFF" stroke="#0B0919" stroke-width="6"/>
-  <circle cx="36" cy="202" r="12.5" fill="#FFFFFF" stroke="#0B0919" stroke-width="6.5"/>
-  <path d="M 34 198 Q 38 203 34 208" fill="none" stroke="#0B0919" stroke-width="3.5" stroke-linecap="round"/>
+  <!-- muscular cel-shading on white shirt (pecs, lats, abs) -->
+  <path d="M 65 138 Q 84 150 102 140 L 102 147 Q 84 157 67 146 Z" fill="#B9AEFA" opacity="0.45"/>
+  <path d="M 143 138 Q 124 150 106 140 L 106 147 Q 124 157 141 146 Z" fill="#B9AEFA" opacity="0.45"/>
+  <path d="M 68 144 Q 85 152 101 143 M 140 144 Q 123 152 107 143" fill="none" stroke="#0B0919" stroke-width="3.6" stroke-linecap="round"/>
+  <!-- ab & waist tension lines -->
+  <path d="M 86 160 Q 96 164 100 161 M 122 160 Q 112 164 108 161" fill="none" stroke="#B9AEFA" stroke-width="3.5" stroke-linecap="round"/>
+  <path d="M 88 175 Q 96 179 100 176 M 120 175 Q 112 179 108 176" fill="none" stroke="#B9AEFA" stroke-width="3.5" stroke-linecap="round"/>
+  <path d="M 69 162 L 77 192 M 139 162 L 131 192" fill="none" stroke="#B9AEFA" stroke-width="4" stroke-linecap="round" opacity="0.5"/>
 
-  <!-- right gloved arm holding the question mark -->
-  <path d="M 146 164 C 156 170 166 169 173 164" fill="none" stroke="#0B0919" stroke-width="21" stroke-linecap="round"/>
-  <path d="M 146 164 C 156 170 166 169 173 164" fill="none" stroke="#FFFFFF" stroke-width="9.5" stroke-linecap="round"/>
-  <circle cx="178" cy="153" r="6.5" fill="#FFFFFF" stroke="#0B0919" stroke-width="6"/>
-  <circle cx="182" cy="163" r="12.5" fill="#FFFFFF" stroke="#0B0919" stroke-width="6.5"/>
-  <path d="M 184 158 Q 188 163 184 168" fill="none" stroke="#0B0919" stroke-width="3.5" stroke-linecap="round"/>
+  <!-- shirt center placket & buttons -->
+  <line x1="104" y1="120" x2="104" y2="196" stroke="#0B0919" stroke-width="3" stroke-linecap="round"/>
+  <circle cx="104" cy="148" r="2.8" fill="#0B0919"/>
+  <circle cx="104" cy="168" r="2.8" fill="#0B0919"/>
+  <circle cx="104" cy="186" r="2.8" fill="#0B0919"/>
 
-  <!-- dapper violet hat with yellow band -->
-  <path d="M 50 74 C 48 40 64 18 98 18 C 132 18 148 40 146 74 Z" fill="#6C4CF1" stroke="#0B0919" stroke-width="7" stroke-linejoin="round"/>
-  <path d="M 66 44 C 70 34 79 28 90 26" fill="none" stroke="#B9AEFA" stroke-width="6.5" stroke-linecap="round"/>
-  <path d="M 51 56 Q 98 67 145 56 L 146 68 Q 98 79 50 68 Z" fill="#FFC93C" stroke="#0B0919" stroke-width="5.5" stroke-linejoin="round"/>
-  <path d="M 25 81 C 25 73 33 70 43 70 L 153 70 C 163 70 171 73 171 81 C 171 88 162 92 148 92 L 48 92 C 34 92 25 88 25 81 Z" fill="#6C4CF1" stroke="#0B0919" stroke-width="7" stroke-linejoin="round"/>
-  <path d="M 42 80 Q 58 75 80 75" fill="none" stroke="#B9AEFA" stroke-width="4" stroke-linecap="round" opacity="0.85"/>
+  <!-- coral pocket square in shirt pocket -->
+  <path d="M 121 153 L 126 144 L 131 150 L 136 145 L 140 153 Z" fill="#FF5C7A" stroke="#0B0919" stroke-width="3.8" stroke-linejoin="round"/>
+  <path d="M 119 153 L 142 153 L 140 166 Q 130.5 170 121 166 Z" fill="#FFFFFF" stroke="#0B0919" stroke-width="3.8" stroke-linejoin="round"/>
+
+  <!-- belt & gold buckle -->
+  <rect x="74" y="195" width="60" height="12" rx="4" fill="#0B0919"/>
+  <rect x="95" y="193" width="18" height="16" rx="3.5" fill="#FFC93C" stroke="#0B0919" stroke-width="3.5"/>
+  <rect x="100" y="198" width="8" height="6" rx="1.5" fill="#0B0919"/>
+
+  <!-- muscular neck & collar -->
+  <path d="M 90 88 L 118 88 L 120 108 L 88 108 Z" fill="#FFB68A" stroke="#0B0919" stroke-width="6" stroke-linejoin="round"/>
+  <path d="M 91 95 Q 104 103 117 95 L 117 104 Q 104 111 91 104 Z" fill="#E59164"/>
+
+  <!-- crisp white collar -->
+  <path d="M 84 96 L 104 112 L 82 118 L 76 102 Z" fill="#FFFFFF" stroke="#0B0919" stroke-width="5" stroke-linejoin="round"/>
+  <path d="M 124 96 L 104 112 L 126 118 L 132 102 Z" fill="#FFFFFF" stroke="#0B0919" stroke-width="5" stroke-linejoin="round"/>
+
+  <!-- Colonel string bow tie -->
+  <path d="M 100 115 L 88 137 L 96 140 L 103 119 Z" fill="#2E2759" stroke="#0B0919" stroke-width="4.2" stroke-linejoin="round"/>
+  <path d="M 108 115 L 120 137 L 112 140 L 105 119 Z" fill="#2E2759" stroke="#0B0919" stroke-width="4.2" stroke-linejoin="round"/>
+  <path d="M 86 107 L 101 113 L 86 119 Z" fill="#2E2759" stroke="#0B0919" stroke-width="4.2" stroke-linejoin="round"/>
+  <path d="M 122 107 L 107 113 L 122 119 Z" fill="#2E2759" stroke="#0B0919" stroke-width="4.2" stroke-linejoin="round"/>
+  <circle cx="104" cy="113" r="5.5" fill="#2E2759" stroke="#0B0919" stroke-width="4.2"/>
+
+  <!-- right hand gripping the yellow ? -->
+  <circle cx="187" cy="154" r="12" fill="#FFB68A" stroke="#0B0919" stroke-width="6"/>
+  <path d="M 183 148 Q 190 153 184 159" fill="none" stroke="#0B0919" stroke-width="3.2" stroke-linecap="round"/>
+
+  <!-- chiseled Colonel head -->
+  <path d="M 78 46 C 78 32 130 32 130 46 L 130 74 C 130 88 117 97 104 97 C 91 97 78 88 78 74 Z" fill="#FFB68A" stroke="#0B0919" stroke-width="6.5" stroke-linejoin="round"/>
+  <!-- ears -->
+  <circle cx="76" cy="64" r="6.5" fill="#FFB68A" stroke="#0B0919" stroke-width="5"/>
+  <circle cx="132" cy="64" r="6.5" fill="#FFB68A" stroke="#0B0919" stroke-width="5"/>
+  <!-- jaw cel-shadow -->
+  <path d="M 82 76 Q 104 92 126 76 L 126 81 Q 104 96 82 81 Z" fill="#E59164" opacity="0.7"/>
+
+  <!-- swept-back & parted silver-white Colonel hair (with sideburns) -->
+  <path d="M 74 58 C 71 42 75 26 91 20 C 101 16 116 17 126 23 C 135 29 137 44 134 58 C 131 52 129 45 123 41 C 114 35 101 36 93 41 C 88 37 83 39 79 44 C 77 48 76 53 74 58 Z" fill="#FFFFFF" stroke="#0B0919" stroke-width="6.2" stroke-linejoin="round"/>
+  <!-- hair swoop & part lines -->
+  <path d="M 92 24 C 105 23 118 27 126 34" fill="none" stroke="#B9AEFA" stroke-width="3.5" stroke-linecap="round"/>
+  <path d="M 89 35 Q 94 27 104 25" fill="none" stroke="#0B0919" stroke-width="3.2" stroke-linecap="round"/>
+
+  <!-- expressive white eyebrows -->
+  <path d="M 83 47 Q 90 43 97 47" fill="none" stroke="#0B0919" stroke-width="5.8" stroke-linecap="round"/>
+  <path d="M 83 47 Q 90 43 97 47" fill="none" stroke="#FFFFFF" stroke-width="2.5" stroke-linecap="round"/>
+  <path d="M 111 47 Q 118 43 125 47" fill="none" stroke="#0B0919" stroke-width="5.8" stroke-linecap="round"/>
+  <path d="M 111 47 Q 118 43 125 47" fill="none" stroke="#FFFFFF" stroke-width="2.5" stroke-linecap="round"/>
+
+  <!-- eyes & iconic round glasses -->
+  <circle cx="91" cy="61" r="3.8" fill="#0B0919"/>
+  <circle cx="117" cy="61" r="3.8" fill="#0B0919"/>
+  <circle cx="89.8" cy="59.6" r="1.4" fill="#FFFFFF"/>
+  <circle cx="115.8" cy="59.6" r="1.4" fill="#FFFFFF"/>
+
+  <circle cx="91" cy="61" r="10" fill="none" stroke="#0B0919" stroke-width="3.6"/>
+  <circle cx="117" cy="61" r="10" fill="none" stroke="#0B0919" stroke-width="3.6"/>
+  <path d="M 101 60 Q 104 58 107 60" fill="none" stroke="#0B0919" stroke-width="3.5" stroke-linecap="round"/>
+  <path d="M 78 59 L 81 60 M 127 60 L 130 59" fill="none" stroke="#0B0919" stroke-width="3.4" stroke-linecap="round"/>
+
+  <!-- confident smirk, Colonel mustache & pointed goatee -->
+  <path d="M 97 80 Q 105 84 114 78" fill="none" stroke="#0B0919" stroke-width="3.5" stroke-linecap="round"/>
+  <path d="M 86 75 C 91 68 100 68 104 72 C 108 68 117 68 122 75 C 115 78 108 76 104 75 C 100 76 93 78 86 75 Z" fill="#FFFFFF" stroke="#0B0919" stroke-width="4" stroke-linejoin="round"/>
+  <path d="M 96 86 L 112 86 L 104 103 Z" fill="#FFFFFF" stroke="#0B0919" stroke-width="4" stroke-linejoin="round"/>
 </svg>
