@@ -31,6 +31,7 @@ export interface OnlinePlayer {
   isAlive: boolean;
   isConnected: boolean;
   hasSeenCard: boolean;
+  score?: number;
 }
 
 export interface OnlineVoting {
@@ -87,6 +88,7 @@ export interface OnlinePlayerView {
   phase: OnlinePhase;
   hostId: string;
   roundNumber: number;
+  gamesPlayed?: number;
   starterId: string | null;
   settings: OnlineSettings;
   players: OnlinePlayer[];
@@ -118,4 +120,5 @@ export type OnlineCommand =
   | 'vote'
   | 'continue'
   | 'guess'
-  | 'restart';
+  | 'restart'
+  | 'kick';

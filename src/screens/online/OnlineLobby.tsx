@@ -1,8 +1,11 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { Avatar } from '../../components/Avatar';
 import { GameButton } from '../../components/GameButton';
-import { buildInviteUrl } from '../../online/onlineLogic';
+import { InviteQrCode } from '../../components/InviteQrCode';
+import { tapLight } from '../../haptics';
+import { buildInviteUrl, sortPlayersByScore } from '../../online/onlineLogic';
 import type { OnlineCategories } from '../../online/onlineTypes';
+import { playTap } from '../../sound';
 import type { OnlinePhaseProps } from './phaseProps';
 
 async function copyTextToClipboard(text: string): Promise<boolean> {
@@ -71,6 +74,8 @@ export function OnlineLobby({
       : `?room=${encodeURIComponent(view.roomCode.trim().toUpperCase())}`;
 
   const copyInviteLink = async () => {
+    playTap();
+    void tapLight();
     if (copyTimerRef.current !== null) {
       window.clearTimeout(copyTimerRef.current);
       copyTimerRef.current = null;
@@ -119,23 +124,30 @@ export function OnlineLobby({
     });
   };
 
+  const gamesPlayed = view.gamesPlayed ?? 0;
+  const rankedPlayers = gamesPlayed > 0 ? sortPlayersByScore(players) : [];
+  const topScore = rankedPlayers.length > 0 ? (rankedPlayers[0].score ?? 0) : 0;
+
   return (
     <div className="online-phase online-lobby" data-testid="online-lobby">
       <div>
         <h1 className="online-title">Lobby</h1>
-        <div className="online-lobby__share">
-          <p className="online-hint">
-            Share this code: <strong className="online-hint__code">{view.roomCode}</strong>
-          </p>
-          <button
-            type="button"
-            className={`online-small-btn online-copy-btn ${copyState === 'copied' ? 'is-copied' : ''}`}
-            onClick={() => void copyInviteLink()}
-            aria-live="polite"
-            data-testid="online-copy-invite-btn"
-          >
-            {copyState === 'copied' ? 'Link copied!' : 'Copy invite link'}
-          </button>
+        <div className="online-lobby__invite">
+          <div className="online-lobby__share">
+            <p className="online-hint">
+              Share this code: <strong className="online-hint__code">{view.roomCode}</strong>
+            </p>
+            <button
+              type="button"
+              className={`online-small-btn online-copy-btn ${copyState === 'copied' ? 'is-copied' : ''}`}
+              onClick={() => void copyInviteLink()}
+              aria-live="polite"
+              data-testid="online-copy-invite-btn"
+            >
+              {copyState === 'copied' ? 'Link copied!' : 'Copy invite link'}
+            </button>
+          </div>
+          <InviteQrCode url={inviteUrl} size={136} />
         </div>
         {copyState === 'fallback' && (
           <div className="online-invite-fallback" data-testid="online-invite-fallback">
@@ -184,11 +196,64 @@ export function OnlineLobby({
                   <span className="online-dot" aria-hidden="true" />
                   {player.isConnected ? 'On' : 'Off'}
                 </span>
+                {you.isHost && !player.isHost && !isYou && (
+                  <button
+                    type="button"
+                    className="online-small-btn online-small-btn--danger online-kick-btn"
+                    disabled={pending}
+                    onClick={() => {
+                      playTap();
+                      void tapLight();
+                      send('kick', { targetId: player.id });
+                    }}
+                    aria-label={`Kick ${player.name}`}
+                    data-testid="online-kick-btn"
+                    data-player-id={player.id}
+                  >
+                    Kick
+                  </button>
+                )}
               </li>
             );
           })}
         </ul>
       </section>
+
+      {gamesPlayed > 0 && (
+        <section className="online-panel online-scoreboard" data-testid="online-scoreboard">
+          <div className="section-head">
+            <h2 className="section-title">Scoreboard</h2>
+            <span className="section-hint">Games played: {gamesPlayed}</span>
+          </div>
+          <ol className="online-scoreboard__list">
+            {rankedPlayers.map((player) => {
+              const score = player.score ?? 0;
+              const rank = 1 + rankedPlayers.findIndex((candidate) => (candidate.score ?? 0) === score);
+              const isLeader = topScore > 0 && score === topScore;
+              const isYou = player.id === you.playerId;
+              return (
+                <li
+                  key={player.id}
+                  className={`online-scoreboard__row ${isLeader ? 'is-leader' : ''} ${isYou ? 'is-you' : ''}`}
+                  data-player-id={player.id}
+                >
+                  <span className="online-scoreboard__rank" aria-label={`Rank ${rank}`}>
+                    #{rank}
+                  </span>
+                  <Avatar name={player.name} rosterIndex={players.indexOf(player)} size="xs" />
+                  <span className="online-scoreboard__name">
+                    {player.name}
+                    {isYou && <span className="online-badge">You</span>}
+                  </span>
+                  <span className="online-scoreboard__score">
+                    {score} {score === 1 ? 'pt' : 'pts'}
+                  </span>
+                </li>
+              );
+            })}
+          </ol>
+        </section>
+      )}
 
       {you.canEditSettings && (
         <form className="online-panel" onSubmit={saveSettings}>

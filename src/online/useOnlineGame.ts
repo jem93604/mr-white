@@ -150,6 +150,8 @@ export function useOnlineGame(options: OnlineGameOptions = {}): OnlineGameContro
       setSavedRoomCode(null);
       setView(null);
       updateStatus('idle');
+      setBusy(null);
+      setPending(false);
       setEntryError(message);
       setCommandError(null);
       setRestoredExpired(markExpired);
@@ -248,6 +250,14 @@ export function useOnlineGame(options: OnlineGameOptions = {}): OnlineGameContro
       connection.on('StateMessage', (next: OnlinePlayerView) => {
         if (!isCurrent()) return;
         applyState(next);
+      });
+
+      connection.on('Kicked', (payload?: { message?: string }) => {
+        if (!isCurrent()) return;
+        void expireSession(
+          payload?.message || 'You were removed from the room by the host.',
+          false,
+        );
       });
 
       connection.onreconnecting(() => {

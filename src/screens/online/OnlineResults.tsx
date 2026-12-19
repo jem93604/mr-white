@@ -1,7 +1,13 @@
 import { Avatar } from '../../components/Avatar';
 import { GameButton } from '../../components/GameButton';
 import { RoleIcon } from '../../components/RoleIcon';
-import { outcomeLabel, playerName, reasonLabel, roleLabel } from '../../online/onlineLogic';
+import {
+  outcomeLabel,
+  playerName,
+  reasonLabel,
+  roleLabel,
+  sortPlayersByScore,
+} from '../../online/onlineLogic';
 import type { OnlinePhaseProps } from './phaseProps';
 
 export function OnlineResults({ view, pending, send }: OnlinePhaseProps) {
@@ -16,6 +22,9 @@ export function OnlineResults({ view, pending, send }: OnlinePhaseProps) {
   }
 
   const totalPoints = results.entries.reduce((sum, entry) => sum + entry.points, 0);
+  const gamesPlayed = view.gamesPlayed ?? 0;
+  const rankedPlayers = gamesPlayed > 0 ? sortPlayersByScore(players) : [];
+  const topScore = rankedPlayers.length > 0 ? (rankedPlayers[0].score ?? 0) : 0;
 
   return (
     <div
@@ -79,6 +88,42 @@ export function OnlineResults({ view, pending, send }: OnlinePhaseProps) {
           {totalPoints}
         </span>
       </div>
+
+      {gamesPlayed > 0 && (
+        <section className="online-panel online-scoreboard" data-testid="online-scoreboard">
+          <div className="section-head">
+            <h2 className="section-title">Scoreboard</h2>
+            <span className="section-hint">Games played: {gamesPlayed}</span>
+          </div>
+          <ol className="online-scoreboard__list">
+            {rankedPlayers.map((player) => {
+              const score = player.score ?? 0;
+              const rank = 1 + rankedPlayers.findIndex((candidate) => (candidate.score ?? 0) === score);
+              const isLeader = topScore > 0 && score === topScore;
+              const isYou = player.id === you.playerId;
+              return (
+                <li
+                  key={player.id}
+                  className={`online-scoreboard__row ${isLeader ? 'is-leader' : ''} ${isYou ? 'is-you' : ''}`}
+                  data-player-id={player.id}
+                >
+                  <span className="online-scoreboard__rank" aria-label={`Rank ${rank}`}>
+                    #{rank}
+                  </span>
+                  <Avatar name={player.name} rosterIndex={players.indexOf(player)} size="xs" />
+                  <span className="online-scoreboard__name">
+                    {player.name}
+                    {isYou && <span className="online-badge">You</span>}
+                  </span>
+                  <span className="online-scoreboard__score">
+                    {score} {score === 1 ? 'pt' : 'pts'}
+                  </span>
+                </li>
+              );
+            })}
+          </ol>
+        </section>
+      )}
 
       <div className="online-cta">
         {you.canRestart ? (

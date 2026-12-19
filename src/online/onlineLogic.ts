@@ -14,6 +14,20 @@ export function playerName(players: OnlinePlayer[], id: string | null | undefine
   return player ? player.name : 'Unknown';
 }
 
+/**
+ * Return a new array of players sorted by cumulative score descending,
+ * tie-breaking alphabetically by name (case-insensitive) then by id.
+ */
+export function sortPlayersByScore(players: OnlinePlayer[]): OnlinePlayer[] {
+  return [...players].sort((a, b) => {
+    const scoreDiff = (b.score ?? 0) - (a.score ?? 0);
+    if (scoreDiff !== 0) return scoreDiff;
+    const nameDiff = a.name.toLowerCase().localeCompare(b.name.toLowerCase());
+    if (nameDiff !== 0) return nameDiff;
+    return a.id.localeCompare(b.id);
+  });
+}
+
 /** The players who have not been eliminated yet, in roster order. */
 export function livingPlayers(view: OnlinePlayerView): OnlinePlayer[] {
   return view.players.filter((player) => player.isAlive);

@@ -10,6 +10,7 @@ import {
   playerName,
   reasonLabel,
   roleLabel,
+  sortPlayersByScore,
   votingTargets,
 } from './onlineLogic';
 import type { OnlinePlayer, OnlinePlayerView, OnlineYou } from './onlineTypes';
@@ -248,5 +249,46 @@ describe('buildInviteUrl', () => {
     expect(buildInviteUrl('https://mrwhite.app', 'app/', 'ABCD')).toBe(
       'https://mrwhite.app/app/?room=ABCD',
     );
+  });
+});
+
+describe('sortPlayersByScore', () => {
+  it('sorts players by score descending without mutating the input array', () => {
+    const input = [
+      makePlayer({ id: 'p1', name: 'Asha', score: 2 }),
+      makePlayer({ id: 'p2', name: 'Ravi', score: 7 }),
+      makePlayer({ id: 'p3', name: 'Mina', score: 4 }),
+    ];
+    const snapshot = input.map((p) => p.id);
+
+    const sorted = sortPlayersByScore(input);
+
+    expect(sorted.map((p) => p.id)).toEqual(['p2', 'p3', 'p1']);
+    expect(input.map((p) => p.id)).toEqual(snapshot);
+  });
+
+  it('treats missing scores as zero', () => {
+    const input = [
+      makePlayer({ id: 'p1', name: 'Zara' }),
+      makePlayer({ id: 'p2', name: 'Ben', score: 1 }),
+      makePlayer({ id: 'p3', name: 'Amy', score: 0 }),
+    ];
+
+    expect(sortPlayersByScore(input).map((p) => p.id)).toEqual(['p2', 'p3', 'p1']);
+  });
+
+  it('tie-breaks alphabetically by name (case-insensitive) then by id', () => {
+    const input = [
+      makePlayer({ id: 'p3', name: 'dev', score: 5 }),
+      makePlayer({ id: 'p2', name: 'Asha', score: 5 }),
+      makePlayer({ id: 'p4', name: 'Dev', score: 5 }),
+      makePlayer({ id: 'p1', name: 'asha', score: 5 }),
+    ];
+
+    expect(sortPlayersByScore(input).map((p) => p.id)).toEqual(['p1', 'p2', 'p3', 'p4']);
+  });
+
+  it('handles an empty array', () => {
+    expect(sortPlayersByScore([])).toEqual([]);
   });
 });

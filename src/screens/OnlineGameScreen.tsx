@@ -1,6 +1,27 @@
+import { useEffect, useRef, useState } from 'react';
 import { RoleIcon } from '../components/RoleIcon';
+import {
+  eliminateHaptic,
+  flipImpact,
+  kickHaptic,
+  tapLight,
+  voteHaptic,
+  winHaptic,
+} from '../haptics';
 import { playerName, roleLabel } from '../online/onlineLogic';
+import type { OnlinePhase } from '../online/onlineTypes';
 import type { OnlineConnectionStatus, OnlineGameController } from '../online/useOnlineGame';
+import {
+  isSoundEnabled,
+  playEliminate,
+  playFlip,
+  playJoin,
+  playKick,
+  playTap,
+  playVote,
+  playWin,
+  setSoundEnabled,
+} from '../sound';
 import { OnlineDealing } from './online/OnlineDealing';
 import { OnlineDiscussion } from './online/OnlineDiscussion';
 import { OnlineElimination } from './online/OnlineElimination';
@@ -23,9 +44,75 @@ const STATUS_LABELS: Record<OnlineConnectionStatus, string> = {
   offline: 'Offline',
 };
 
+interface PrevSnapshot {
+  roomCode: string;
+  phase: OnlinePhase;
+  playerCount: number;
+  hasVoted: boolean;
+}
+
 export function OnlineGameScreen({ controller, onLeave }: OnlineGameScreenProps) {
   const view = controller.view;
+  const [soundOn, setSoundOn] = useState<boolean>(() => isSoundEnabled());
+  const prevRef = useRef<PrevSnapshot | null>(null);
+
+  useEffect(() => {
+    if (!view) {
+      prevRef.current = null;
+      return;
+    }
+
+    const current: PrevSnapshot = {
+      roomCode: view.roomCode,
+      phase: view.phase,
+      playerCount: view.players.length,
+      hasVoted: view.you.hasVoted,
+    };
+
+    const prev = prevRef.current;
+    prevRef.current = current;
+
+    // Skip the very first snapshot after mount or room switch so initial
+    // load/reconnect never blasts sound.
+    if (!prev || prev.roomCode !== current.roomCode) return;
+
+    if (current.phase === 'lobby' && prev.phase === 'lobby') {
+      if (current.playerCount > prev.playerCount) {
+        playJoin();
+        void tapLight();
+      } else if (current.playerCount < prev.playerCount) {
+        playKick();
+        void kickHaptic();
+      }
+    }
+
+    if (current.phase !== prev.phase) {
+      if (current.phase === 'dealing') {
+        playFlip();
+        void flipImpact();
+      } else if (current.phase === 'elimination') {
+        playEliminate();
+        void eliminateHaptic();
+      } else if (current.phase === 'results') {
+        playWin();
+        void winHaptic();
+      }
+    }
+
+    if (!prev.hasVoted && current.hasVoted) {
+      playVote();
+      void voteHaptic();
+    }
+  }, [view]);
+
   if (!view) return null;
+
+  const toggleSound = () => {
+    const next = !soundOn;
+    setSoundEnabled(next);
+    setSoundOn(next);
+    if (next) playTap();
+  };
 
   const { you, players } = view;
   const send: OnlineSend = (action, body) => {
@@ -99,6 +186,40 @@ export function OnlineGameScreen({ controller, onLeave }: OnlineGameScreenProps)
                 Reconnect
               </button>
             )}
+            <button
+              type="button"
+              className={`online-small-btn online-sound-btn ${soundOn ? 'is-on' : 'is-muted'}`}
+              onClick={toggleSound}
+              aria-pressed={soundOn}
+              data-testid="online-sound-toggle"
+            >
+              <svg
+                className="online-sound-btn__icon"
+                viewBox="0 0 24 24"
+                width="14"
+                height="14"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="2.4"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                aria-hidden="true"
+              >
+                <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5" fill="currentColor" />
+                {soundOn ? (
+                  <>
+                    <path d="M15.5 8.5a5 5 0 0 1 0 7" />
+                    <path d="M18.8 5.5a9 9 0 0 1 0 13" />
+                  </>
+                ) : (
+                  <>
+                    <line x1="22" y1="9" x2="16" y2="15" />
+                    <line x1="16" y1="9" x2="22" y2="15" />
+                  </>
+                )}
+              </svg>
+              <span>{soundOn ? 'Sound on' : 'Muted'}</span>
+            </button>
             <button
               type="button"
               className="online-small-btn online-small-btn--danger"
