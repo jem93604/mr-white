@@ -74,7 +74,21 @@ self.addEventListener('fetch', (event) => {
 
   if (request.mode === 'navigate') {
     event.respondWith(
-      caches.match('./index.html').then((cached) => cached || fetch(request)),
+      fetch(request)
+        .then((response) => {
+          if (response.ok) {
+            if (response.type === 'basic') {
+              const copy = response.clone();
+              caches
+                .open(CACHE_NAME)
+                .then((cache) => cache.put('./index.html', copy))
+                .catch(() => {});
+            }
+            return response;
+          }
+          return caches.match('./index.html').then((cached) => cached || response);
+        })
+        .catch(() => caches.match('./index.html').then((cached) => cached || Response.error())),
     );
     return;
   }

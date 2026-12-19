@@ -8,7 +8,7 @@ import App from './App';
 
 if (import.meta.env.PROD && 'serviceWorker' in navigator && !Capacitor.isNativePlatform()) {
   window.addEventListener('load', () => {
-    navigator.serviceWorker.register('./sw.js').catch(() => {
+    navigator.serviceWorker.register('./sw.js', { updateViaCache: 'none' }).catch(() => {
       /* ignore SW registration failures (e.g. private browsing or non-HTTPS origin) */
     });
   });
