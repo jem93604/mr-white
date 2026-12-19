@@ -35,11 +35,18 @@ export type OnlineConnectionStatus =
   | 'reconnecting'
   | 'offline';
 
+export interface OnlineGameOptions {
+  /** Valid invite room code from `?room=XXXX`, if opened via an invite link. */
+  inviteRoomCode?: string | null;
+}
+
 export interface OnlineGameController {
   /** Initial load (name/categories/saved-session check) finished. */
   ready: boolean;
   /** A session exists on this device, even if restoring it failed. */
   hasSavedSession: boolean;
+  /** Room code of the saved session on this device, if any. */
+  savedRoomCode: string | null;
   /** Null means the entry screen should be shown. */
   view: OnlinePlayerView | null;
   status: OnlineConnectionStatus;
@@ -83,9 +90,10 @@ function errorMessage(error: unknown): string {
  * room create/join, the SignalR hub, and command calls. Screens only render
  * `view` and call the actions returned here.
  */
-export function useOnlineGame(): OnlineGameController {
+export function useOnlineGame(options: OnlineGameOptions = {}): OnlineGameController {
   const [ready, setReady] = useState(false);
   const [hasSavedSession, setHasSavedSession] = useState(false);
+  const [savedRoomCode, setSavedRoomCode] = useState<string | null>(null);
   const [view, setView] = useState<OnlinePlayerView | null>(null);
   const [status, setStatus] = useState<OnlineConnectionStatus>('idle');
   const [busy, setBusy] = useState<'create' | 'join' | 'restore' | null>(null);
@@ -95,6 +103,9 @@ export function useOnlineGame(): OnlineGameController {
   const [restoredExpired, setRestoredExpired] = useState(false);
   const [categories, setCategories] = useState<OnlineCategories | null>(null);
   const [savedName, setSavedName] = useState('');
+
+  // Capture the deep-linked room once so clearing it later does not re-run startup.
+  const initialInviteRef = useRef<string | null>(options.inviteRoomCode ?? null);
 
   // Refs keep long-lived hub callbacks and actions from reading stale state.
   const mountedRef = useRef(true);
@@ -136,6 +147,7 @@ export function useOnlineGame(): OnlineGameController {
 
       if (!mountedRef.current) return;
       setHasSavedSession(false);
+      setSavedRoomCode(null);
       setView(null);
       updateStatus('idle');
       setEntryError(message);
@@ -299,6 +311,7 @@ export function useOnlineGame(): OnlineGameController {
         lastVersionRef.current = state.version;
         setView(state);
         setHasSavedSession(true);
+        setSavedRoomCode(session.roomCode);
         await stopCurrentHub();
         await openHub(session);
       } catch (error) {
@@ -312,6 +325,7 @@ export function useOnlineGame(): OnlineGameController {
           // Network failure: keep the saved session so Resume can retry.
           sessionRef.current = session;
           setHasSavedSession(true);
+          setSavedRoomCode(session.roomCode);
           setView(null);
           setEntryError(errorMessage(error));
           setRestoredExpired(false);
@@ -328,10 +342,12 @@ export function useOnlineGame(): OnlineGameController {
     if (!mountedRef.current) return;
     if (!saved) {
       setHasSavedSession(false);
+      setSavedRoomCode(null);
       setEntryError('No saved room was found. Create or join a room to play.');
       return;
     }
     setHasSavedSession(true);
+    setSavedRoomCode(saved.roomCode);
     await restoreSession(saved);
   }, [restoreSession]);
 
@@ -361,11 +377,19 @@ export function useOnlineGame(): OnlineGameController {
       setSavedName(name);
       setCategories(nextCategories);
       setHasSavedSession(saved !== null);
+      setSavedRoomCode(saved ? saved.roomCode : null);
       setReady(true);
 
       if (saved) {
         sessionRef.current = saved;
-        await restoreSession(saved);
+        const invite = initialInviteRef.current;
+        // When an invite link targets a different room, keep the saved session
+        // intact and let the player choose on the entry screen.
+        const isDifferentInvite =
+          invite !== null && saved.roomCode.trim().toUpperCase() !== invite;
+        if (!isDifferentInvite) {
+          await restoreSession(saved);
+        }
       }
     })();
 
@@ -393,6 +417,7 @@ export function useOnlineGame(): OnlineGameController {
 
       setSavedName(session.name);
       setHasSavedSession(true);
+      setSavedRoomCode(session.roomCode);
       lastVersionRef.current = next.version;
       setView(next);
       setEntryError(null);
@@ -576,6 +601,7 @@ export function useOnlineGame(): OnlineGameController {
 
     if (!mountedRef.current) return;
     setHasSavedSession(false);
+    setSavedRoomCode(null);
     setView(null);
     updateStatus('idle');
     setBusy(null);
@@ -589,6 +615,7 @@ export function useOnlineGame(): OnlineGameController {
   return {
     ready,
     hasSavedSession,
+    savedRoomCode,
     view,
     status,
     busy,

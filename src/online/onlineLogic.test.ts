@@ -1,8 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import {
+  buildInviteUrl,
   isStaleVersion,
   livingPlayers,
+  normalizeRoomCode,
   outcomeLabel,
+  parseInviteRoomCode,
   parseOnlineSession,
   playerName,
   reasonLabel,
@@ -180,5 +183,70 @@ describe('parseOnlineSession', () => {
       expect(parseOnlineSession(JSON.stringify({ ...valid, [field]: '' }))).toBeNull();
       expect(parseOnlineSession(JSON.stringify({ ...valid, [field]: 7 }))).toBeNull();
     }
+  });
+});
+
+describe('normalizeRoomCode', () => {
+  it('trims and uppercases valid 4-character codes', () => {
+    expect(normalizeRoomCode('abcd')).toBe('ABCD');
+    expect(normalizeRoomCode('  w2z9  ')).toBe('W2Z9');
+  });
+
+  it('rejects null, empty, wrong length, symbols, and ambiguous characters', () => {
+    expect(normalizeRoomCode(null)).toBeNull();
+    expect(normalizeRoomCode(undefined)).toBeNull();
+    expect(normalizeRoomCode('')).toBeNull();
+    expect(normalizeRoomCode('   ')).toBeNull();
+    expect(normalizeRoomCode('ABC')).toBeNull();
+    expect(normalizeRoomCode('ABCDE')).toBeNull();
+    expect(normalizeRoomCode('AB-C')).toBeNull();
+    // Excluded by server CodeCharacters: I, L, O, 0, 1.
+    expect(normalizeRoomCode('ABIC')).toBeNull();
+    expect(normalizeRoomCode('ABLC')).toBeNull();
+    expect(normalizeRoomCode('ABOC')).toBeNull();
+    expect(normalizeRoomCode('AB0C')).toBeNull();
+    expect(normalizeRoomCode('AB1C')).toBeNull();
+  });
+});
+
+describe('parseInviteRoomCode', () => {
+  it('parses a valid room query parameter with or without leading question mark', () => {
+    expect(parseInviteRoomCode('?room=abcd')).toBe('ABCD');
+    expect(parseInviteRoomCode('room=k7m9')).toBe('K7M9');
+    expect(parseInviteRoomCode('?foo=1&room=%20pqr2%20&bar=2')).toBe('PQR2');
+  });
+
+  it('uses the first room parameter when repeated', () => {
+    expect(parseInviteRoomCode('?room=abcd&room=wxyz')).toBe('ABCD');
+  });
+
+  it('returns null when missing or invalid', () => {
+    expect(parseInviteRoomCode('')).toBeNull();
+    expect(parseInviteRoomCode('?other=ABCD')).toBeNull();
+    expect(parseInviteRoomCode('?room=')).toBeNull();
+    expect(parseInviteRoomCode('?room=AB')).toBeNull();
+    expect(parseInviteRoomCode('?room=ABCDE')).toBeNull();
+    expect(parseInviteRoomCode('?room=AB1O')).toBeNull();
+    expect(parseInviteRoomCode('?room=!!@@')).toBeNull();
+  });
+});
+
+describe('buildInviteUrl', () => {
+  it('builds a shareable URL with a normalized room code', () => {
+    expect(buildInviteUrl('https://mrwhite.app', '/', 'abcd')).toBe(
+      'https://mrwhite.app/?room=ABCD',
+    );
+    expect(buildInviteUrl('http://localhost:5173', '/play/', '  w2z9  ')).toBe(
+      'http://localhost:5173/play/?room=W2Z9',
+    );
+  });
+
+  it('normalizes trailing origin slashes and empty or relative pathnames', () => {
+    expect(buildInviteUrl('https://mrwhite.app/', '', 'ABCD')).toBe(
+      'https://mrwhite.app/?room=ABCD',
+    );
+    expect(buildInviteUrl('https://mrwhite.app', 'app/', 'ABCD')).toBe(
+      'https://mrwhite.app/app/?room=ABCD',
+    );
   });
 });

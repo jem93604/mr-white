@@ -96,3 +96,32 @@ export function parseOnlineSession(raw: string | null): OnlineSession | null {
 
   return { roomCode, playerId, token, name };
 }
+
+/** Must match `CodeCharacters` and the 4-character length in `server/Server/RoomManager.cs`. */
+const ROOM_CODE_REGEX = /^[ABCDEFGHJKMNPQRSTUVWXYZ23456789]{4}$/;
+
+/**
+ * Trim and uppercase a room code, returning null when it does not match the
+ * server's 4-character unambiguous alphabet.
+ */
+export function normalizeRoomCode(raw: string | null | undefined): string | null {
+  if (typeof raw !== 'string') return null;
+  const normalized = raw.trim().toUpperCase();
+  return ROOM_CODE_REGEX.test(normalized) ? normalized : null;
+}
+
+/** Extract and validate a `?room=` invite code from a URL search string. */
+export function parseInviteRoomCode(search: string): string | null {
+  if (typeof search !== 'string' || search.length === 0) return null;
+  const params = new URLSearchParams(search);
+  return normalizeRoomCode(params.get('room'));
+}
+
+/** Build a shareable invite URL from origin, pathname, and room code. */
+export function buildInviteUrl(origin: string, pathname: string, roomCode: string): string {
+  const cleanOrigin = origin.replace(/\/+$/, '');
+  const cleanPath =
+    pathname.length === 0 ? '/' : pathname.startsWith('/') ? pathname : `/${pathname}`;
+  const code = roomCode.trim().toUpperCase();
+  return `${cleanOrigin}${cleanPath}?room=${encodeURIComponent(code)}`;
+}

@@ -137,6 +137,12 @@
   background: rgba(255, 201, 60, 0.12);
 }
 
+.online-saved-room {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
 .online-error {
   display: flex;
   align-items: center;
@@ -442,6 +448,53 @@
 }
 
 /* ── Lobby ────────────────────────────────────────────────────────── */
+.online-lobby__share {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-top: 4px;
+}
+
+.online-copy-btn {
+  flex: 0 0 auto;
+  white-space: nowrap;
+}
+
+.online-copy-btn.is-copied {
+  background: var(--mint);
+  color: var(--ink);
+  box-shadow: 0 3px 0 var(--mint-edge);
+}
+
+.online-copy-btn.is-copied:active {
+  box-shadow: 0 1px 0 var(--mint-edge);
+}
+
+.online-invite-fallback {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  margin-top: 8px;
+  padding: 10px 12px;
+  border: 2.5px solid var(--yellow);
+  border-radius: 14px;
+  background: rgba(255, 201, 60, 0.1);
+}
+
+.online-invite-fallback__label {
+  font-size: 12px;
+  font-weight: 800;
+  color: var(--cream);
+}
+
+.online-invite-fallback__input {
+  min-height: 40px;
+  padding: 6px 10px;
+  font-size: 13px;
+}
+
 .online-roster {
   display: flex;
   flex-direction: column;

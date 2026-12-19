@@ -21,6 +21,7 @@ import { PassScreen } from './screens/PassScreen';
 import { ResultScreen } from './screens/ResultScreen';
 import { TitleScreen } from './screens/TitleScreen';
 import { VoteScreen } from './screens/VoteScreen';
+import { parseInviteRoomCode } from './online/onlineLogic';
 import { hasOnlineSession as hasSavedOnlineSession } from './online/onlineStorage';
 
 type Screen = 'title' | 'lobby' | 'pass' | 'discussion' | 'vote' | 'elimination' | 'result' | 'leaderboard' | 'history' | 'online';
@@ -69,7 +70,11 @@ async function exitApp(): Promise<void> {
 
 export default function App() {
   const [ready, setReady] = useState(false);
-  const [screen, setScreen] = useState<Screen>('title');
+  const [inviteRoomCode, setInviteRoomCode] = useState<string | null>(() => {
+    if (typeof window === 'undefined') return null;
+    return parseInviteRoomCode(window.location.search);
+  });
+  const [screen, setScreen] = useState<Screen>(() => (inviteRoomCode ? 'online' : 'title'));
   const [roster, setRoster] = useState<Player[]>(defaultRoster);
   const [settings, setSettings] = useState<Settings>({ ...DEFAULT_SETTINGS });
   const [rounds, setRounds] = useState<Round[]>([]);
@@ -79,6 +84,10 @@ export default function App() {
   const [lobbyError, setLobbyError] = useState<string | null>(null);
   const [hasOnlineSession, setHasOnlineSession] = useState(false);
 
+  const clearInvite = useCallback(() => {
+    setInviteRoomCode(null);
+  }, []);
+
   const refreshOnlineSessionFlag = useCallback(async () => {
     try {
       setHasOnlineSession(await hasSavedOnlineSession());
@@ -86,6 +95,22 @@ export default function App() {
       setHasOnlineSession(false);
     }
   }, []);
+
+  const exitOnline = useCallback(() => {
+    setInviteRoomCode(null);
+    setScreen('title');
+    void refreshOnlineSessionFlag();
+  }, [refreshOnlineSessionFlag]);
+
+  // Consume `?room=XXXX` from the URL once so reloads don't keep hijacking navigation.
+  useEffect(() => {
+    if (!inviteRoomCode || typeof window === 'undefined') return;
+    const url = new URL(window.location.href);
+    if (url.searchParams.has('room')) {
+      url.searchParams.delete('room');
+      window.history.replaceState(window.history.state, '', `${url.pathname}${url.search}${url.hash}`);
+    }
+  }, [inviteRoomCode]);
 
   /* ── Load saved data once on startup ─────────────────────────────── */
   useEffect(() => {
@@ -350,13 +375,12 @@ export default function App() {
         break;
       case 'online':
         // Keep the saved session; it resumes from the title button.
-        setScreen('title');
-        void refreshOnlineSessionFlag();
+        exitOnline();
         break;
       default:
         setScreen('title');
     }
-  }, [screen, game, refreshOnlineSessionFlag]);
+  }, [screen, game, exitOnline]);
 
   const handleHideCurrent = useCallback(() => {
     setGame((g) => (g && g.revealed ? { ...g, revealed: false } : g));
@@ -433,10 +457,9 @@ export default function App() {
   } else if (screen === 'online') {
     stage = (
       <OnlineScreen
-        onExit={() => {
-          setScreen('title');
-          void refreshOnlineSessionFlag();
-        }}
+        inviteRoomCode={inviteRoomCode}
+        onClearInvite={clearInvite}
+        onExit={exitOnline}
       />
     );
   } else if (screen === 'lobby') {

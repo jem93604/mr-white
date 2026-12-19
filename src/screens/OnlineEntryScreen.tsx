@@ -4,20 +4,36 @@ import type { OnlineGameController } from '../online/useOnlineGame';
 
 interface OnlineEntryScreenProps {
   controller: OnlineGameController;
+  initialRoomCode?: string | null;
   onBack: () => void;
 }
 
-export function OnlineEntryScreen({ controller, onBack }: OnlineEntryScreenProps) {
+export function OnlineEntryScreen({
+  controller,
+  initialRoomCode = null,
+  onBack,
+}: OnlineEntryScreenProps) {
   const [name, setName] = useState(controller.savedName);
-  const [code, setCode] = useState('');
+  const [code, setCode] = useState(initialRoomCode ?? '');
   const nameTouchedRef = useRef(false);
+  const codeTouchedRef = useRef(false);
 
   // Prefill the saved name once, but never overwrite something already typed.
   useEffect(() => {
     if (!nameTouchedRef.current) setName(controller.savedName);
   }, [controller.savedName]);
 
+  // Keep the invited code prefilled until the player edits the field.
+  useEffect(() => {
+    if (initialRoomCode && !codeTouchedRef.current) setCode(initialRoomCode);
+  }, [initialRoomCode]);
+
   const busy = controller.busy !== null;
+  const hasDifferentSavedRoom =
+    Boolean(initialRoomCode) &&
+    controller.hasSavedSession &&
+    Boolean(controller.savedRoomCode) &&
+    controller.savedRoomCode!.trim().toUpperCase() !== initialRoomCode!.trim().toUpperCase();
 
   const createRoom = (event: FormEvent) => {
     event.preventDefault();
@@ -31,6 +47,52 @@ export function OnlineEntryScreen({ controller, onBack }: OnlineEntryScreenProps
     void controller.joinRoom(code, name);
   };
 
+  const nameField = (
+    <>
+      <label className="field-label" htmlFor="online-name">
+        Your name
+      </label>
+      <input
+        id="online-name"
+        className="text-input"
+        value={name}
+        onChange={(event) => {
+          nameTouchedRef.current = true;
+          setName(event.target.value);
+        }}
+        maxLength={20}
+        autoComplete="nickname"
+        enterKeyHint="go"
+        placeholder="Your name"
+        data-testid="online-name-input"
+      />
+    </>
+  );
+
+  const codeField = (
+    <>
+      <label className="field-label" htmlFor="online-code">
+        Room code
+      </label>
+      <input
+        id="online-code"
+        className="text-input online-code-input"
+        value={code}
+        onChange={(event) => {
+          codeTouchedRef.current = true;
+          setCode(event.target.value.toUpperCase());
+        }}
+        maxLength={8}
+        autoComplete="off"
+        autoCapitalize="characters"
+        spellCheck={false}
+        enterKeyHint="go"
+        placeholder="ROOM CODE"
+        data-testid="online-code-input"
+      />
+    </>
+  );
+
   return (
     <div className="screen online-entry" data-testid="online-entry">
       <button type="button" className="online-back" onClick={onBack}>
@@ -43,6 +105,12 @@ export function OnlineEntryScreen({ controller, onBack }: OnlineEntryScreenProps
         <p className="online-entry__hint">Everyone plays on their own phone in the same room.</p>
       </header>
 
+      {initialRoomCode && (
+        <p className="online-note" data-testid="online-invite-note">
+          You&apos;re invited to room <strong className="online-hint__code">{initialRoomCode}</strong>.
+          Enter your name to join.
+        </p>
+      )}
       {controller.entryError && (
         <p className="online-error" data-testid="online-entry-error" role="alert">
           {controller.entryError}
@@ -54,81 +122,99 @@ export function OnlineEntryScreen({ controller, onBack }: OnlineEntryScreenProps
         </p>
       )}
 
-      {controller.hasSavedSession && controller.entryError && (
-        <GameButton
-          variant="mint"
-          size="md"
-          full
-          disabled={busy}
-          onClick={() => void controller.resume()}
-          data-testid="online-resume-btn"
-        >
-          {controller.busy === 'restore' ? 'Resuming…' : 'Resume saved room'}
-        </GameButton>
+      {controller.hasSavedSession && (controller.entryError || hasDifferentSavedRoom) && (
+        <div className="online-saved-room">
+          {hasDifferentSavedRoom && !controller.entryError && (
+            <p className="online-note online-note--yellow" data-testid="online-saved-room-note">
+              You&apos;re still in room <strong className="online-hint__code">{controller.savedRoomCode}</strong>.
+            </p>
+          )}
+          <GameButton
+            variant="mint"
+            size="md"
+            full
+            disabled={busy}
+            onClick={() => void controller.resume()}
+            data-testid="online-resume-btn"
+          >
+            {controller.busy === 'restore'
+              ? 'Resuming…'
+              : controller.savedRoomCode
+                ? `Resume room ${controller.savedRoomCode}`
+                : 'Resume saved room'}
+          </GameButton>
+        </div>
       )}
 
-      <form className="online-panel" onSubmit={createRoom}>
-        <label className="field-label" htmlFor="online-name">
-          Your name
-        </label>
-        <input
-          id="online-name"
-          className="text-input"
-          value={name}
-          onChange={(event) => {
-            nameTouchedRef.current = true;
-            setName(event.target.value);
-          }}
-          maxLength={20}
-          autoComplete="nickname"
-          enterKeyHint="go"
-          placeholder="Your name"
-          data-testid="online-name-input"
-        />
-        <GameButton
-          variant="primary"
-          size="lg"
-          full
-          type="submit"
-          disabled={busy}
-          data-testid="online-create-btn"
-        >
-          {controller.busy === 'create' ? 'Creating…' : 'Create room'}
-        </GameButton>
-      </form>
+      {initialRoomCode ? (
+        <>
+          <form className="online-panel" onSubmit={joinRoom}>
+            {nameField}
+            {codeField}
+            <GameButton
+              variant="primary"
+              size="lg"
+              full
+              type="submit"
+              disabled={busy}
+              data-testid="online-join-btn"
+            >
+              {controller.busy === 'join' ? 'Joining…' : 'Join room'}
+            </GameButton>
+          </form>
 
-      <div className="online-divider">
-        <span>or join a room</span>
-      </div>
+          <div className="online-divider">
+            <span>or create a room</span>
+          </div>
 
-      <form className="online-panel" onSubmit={joinRoom}>
-        <label className="field-label" htmlFor="online-code">
-          Room code
-        </label>
-        <input
-          id="online-code"
-          className="text-input online-code-input"
-          value={code}
-          onChange={(event) => setCode(event.target.value.toUpperCase())}
-          maxLength={8}
-          autoComplete="off"
-          autoCapitalize="characters"
-          spellCheck={false}
-          enterKeyHint="go"
-          placeholder="ROOM CODE"
-          data-testid="online-code-input"
-        />
-        <GameButton
-          variant="secondary"
-          size="lg"
-          full
-          type="submit"
-          disabled={busy}
-          data-testid="online-join-btn"
-        >
-          {controller.busy === 'join' ? 'Joining…' : 'Join room'}
-        </GameButton>
-      </form>
+          <form className="online-panel" onSubmit={createRoom}>
+            <GameButton
+              variant="secondary"
+              size="lg"
+              full
+              type="submit"
+              disabled={busy}
+              data-testid="online-create-btn"
+            >
+              {controller.busy === 'create' ? 'Creating…' : 'Create room'}
+            </GameButton>
+          </form>
+        </>
+      ) : (
+        <>
+          <form className="online-panel" onSubmit={createRoom}>
+            {nameField}
+            <GameButton
+              variant="primary"
+              size="lg"
+              full
+              type="submit"
+              disabled={busy}
+              data-testid="online-create-btn"
+            >
+              {controller.busy === 'create' ? 'Creating…' : 'Create room'}
+            </GameButton>
+          </form>
+
+          <div className="online-divider">
+            <span>or join a room</span>
+          </div>
+
+          <form className="online-panel" onSubmit={joinRoom}>
+            {codeField}
+            <GameButton
+              variant="secondary"
+              size="lg"
+              full
+              type="submit"
+              disabled={busy}
+              data-testid="online-join-btn"
+            >
+              {controller.busy === 'join' ? 'Joining…' : 'Join room'}
+            </GameButton>
+          </form>
+        </>
+      )}
 
       <p className="online-entry__footnote">One room code. One secret word each. No peeking.</p>
     </div>

@@ -1,8 +1,40 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { Avatar } from '../../components/Avatar';
 import { GameButton } from '../../components/GameButton';
+import { buildInviteUrl } from '../../online/onlineLogic';
 import type { OnlineCategories } from '../../online/onlineTypes';
 import type { OnlinePhaseProps } from './phaseProps';
+
+async function copyTextToClipboard(text: string): Promise<boolean> {
+  if (typeof navigator !== 'undefined' && navigator.clipboard?.writeText) {
+    try {
+      await navigator.clipboard.writeText(text);
+      return true;
+    } catch {
+      /* fall through to legacy copy */
+    }
+  }
+
+  if (typeof document === 'undefined' || !document.body) return false;
+  const textarea = document.createElement('textarea');
+  textarea.value = text;
+  textarea.setAttribute('readonly', '');
+  textarea.style.position = 'fixed';
+  textarea.style.top = '0';
+  textarea.style.left = '-9999px';
+  textarea.style.opacity = '0';
+  textarea.style.pointerEvents = 'none';
+  document.body.appendChild(textarea);
+  try {
+    textarea.select();
+    textarea.setSelectionRange(0, text.length);
+    return document.execCommand('copy');
+  } catch {
+    return false;
+  } finally {
+    document.body.removeChild(textarea);
+  }
+}
 
 interface OnlineLobbyProps extends OnlinePhaseProps {
   categories: OnlineCategories | null;
@@ -23,7 +55,37 @@ export function OnlineLobby({
   const [undercoverCount, setUndercoverCount] = useState(String(settings.undercoverCount));
   const [mrWhiteCount, setMrWhiteCount] = useState(String(settings.mrWhiteCount));
   const [category, setCategory] = useState(settings.category);
+  const [copyState, setCopyState] = useState<'idle' | 'copied' | 'fallback'>('idle');
   const lastSettingsRef = useRef(settings);
+  const copyTimerRef = useRef<number | null>(null);
+
+  useEffect(() => {
+    return () => {
+      if (copyTimerRef.current !== null) window.clearTimeout(copyTimerRef.current);
+    };
+  }, []);
+
+  const inviteUrl =
+    typeof window !== 'undefined'
+      ? buildInviteUrl(window.location.origin, window.location.pathname, view.roomCode)
+      : `?room=${encodeURIComponent(view.roomCode.trim().toUpperCase())}`;
+
+  const copyInviteLink = async () => {
+    if (copyTimerRef.current !== null) {
+      window.clearTimeout(copyTimerRef.current);
+      copyTimerRef.current = null;
+    }
+    const ok = await copyTextToClipboard(inviteUrl);
+    if (ok) {
+      setCopyState('copied');
+      copyTimerRef.current = window.setTimeout(() => {
+        setCopyState('idle');
+        copyTimerRef.current = null;
+      }, 2200);
+    } else {
+      setCopyState('fallback');
+    }
+  };
 
   // Reset a field only when that server value actually changed. Unrelated
   // pushes (a player joining, someone reconnecting) leave the draft alone.
@@ -61,9 +123,36 @@ export function OnlineLobby({
     <div className="online-phase online-lobby" data-testid="online-lobby">
       <div>
         <h1 className="online-title">Lobby</h1>
-        <p className="online-hint">
-          Share this code: <strong className="online-hint__code">{view.roomCode}</strong>
-        </p>
+        <div className="online-lobby__share">
+          <p className="online-hint">
+            Share this code: <strong className="online-hint__code">{view.roomCode}</strong>
+          </p>
+          <button
+            type="button"
+            className={`online-small-btn online-copy-btn ${copyState === 'copied' ? 'is-copied' : ''}`}
+            onClick={() => void copyInviteLink()}
+            aria-live="polite"
+            data-testid="online-copy-invite-btn"
+          >
+            {copyState === 'copied' ? 'Link copied!' : 'Copy invite link'}
+          </button>
+        </div>
+        {copyState === 'fallback' && (
+          <div className="online-invite-fallback" data-testid="online-invite-fallback">
+            <label className="online-invite-fallback__label" htmlFor="online-invite-url">
+              Couldn&apos;t copy automatically — copy this link:
+            </label>
+            <input
+              id="online-invite-url"
+              className="text-input online-invite-fallback__input"
+              type="text"
+              readOnly
+              value={inviteUrl}
+              onFocus={(event) => event.currentTarget.select()}
+              data-testid="online-invite-fallback-input"
+            />
+          </div>
+        )}
       </div>
 
       <section className="online-panel">
