@@ -117,6 +117,8 @@ input {
 /* ── App shell + background layer ────────────────────────────────── */
 .app {
   position: relative;
+  display: flex;
+  flex-direction: column;
   width: 100%;
   max-width: 460px;
   min-height: 100dvh;
@@ -154,7 +156,8 @@ input {
 .app__stage {
   position: relative;
   z-index: 1;
-  min-height: 100dvh;
+  flex: 1 1 auto;
+  min-height: 0;
   display: flex;
   flex-direction: column;
   animation: stage-in 260ms cubic-bezier(0.2, 0.85, 0.3, 1.15) both;
@@ -476,21 +479,21 @@ input {
    ════════════════════════════════════════════════════════════════════ */
 .title-screen {
   justify-content: space-between;
-  gap: 8px;
-  padding-top: 18px;
-  padding-bottom: 18px;
+  gap: clamp(6px, 1.4dvh, 12px);
+  padding-top: clamp(10px, 2.2dvh, 18px);
+  padding-bottom: clamp(10px, 2.2dvh, 18px);
 }
 
 .title-screen__hero {
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 8px;
+  gap: clamp(4px, 1dvh, 8px);
   text-align: center;
 }
 
 .title-screen__logo {
-  width: min(100%, 326px);
+  width: min(100%, 326px, 38dvh);
   height: auto;
   margin: 0 auto;
   animation: logo-drop 520ms cubic-bezier(0.2, 0.9, 0.3, 1.35) both;
@@ -515,6 +518,8 @@ input {
   position: relative;
   display: grid;
   place-items: center;
+  flex: 0 1 auto;
+  min-height: 0;
   width: min(100%, 300px);
   margin: 0 auto;
   padding: 4px 0;
@@ -523,7 +528,7 @@ input {
 .title-screen__mascot {
   position: relative;
   z-index: 1;
-  width: min(62vw, 228px);
+  width: min(62vw, 228px, 26dvh);
   height: auto;
   animation: mascot-bob 3.4s ease-in-out infinite;
 }
@@ -560,14 +565,14 @@ input {
 .title-screen__actions {
   display: flex;
   flex-direction: column;
-  gap: 12px;
+  gap: clamp(8px, 1.5dvh, 12px);
   width: 100%;
 }
 
 .btn--play {
-  min-height: 72px;
+  min-height: clamp(54px, 8.5dvh, 72px);
   border-radius: 26px;
-  font-size: 30px;
+  font-size: clamp(23px, 3.6dvh, 30px);
   font-weight: 700;
   letter-spacing: 0.12em;
   text-transform: uppercase;
@@ -576,7 +581,7 @@ input {
 .title-screen__minor {
   display: grid;
   grid-template-columns: 1fr 1fr;
-  gap: 12px;
+  gap: clamp(8px, 1.5dvh, 12px);
 }
 
 .title-screen__footnote {
@@ -585,6 +590,41 @@ input {
   letter-spacing: 0.03em;
   color: var(--muted);
   text-align: center;
+}
+
+@media (max-height: 700px) {
+  .title-screen__tagline {
+    font-size: 12px;
+    padding: 3px 12px;
+  }
+
+  .title-screen__mascot {
+    width: min(50vw, 176px, 24dvh);
+  }
+
+  .title-screen__badge--mint {
+    width: 44px;
+    height: 44px;
+    border-width: 5px;
+  }
+
+  .title-screen__badge--coral {
+    width: 30px;
+    height: 30px;
+    border-width: 3px;
+  }
+
+  .title-screen__actions .btn--lg:not(.btn--play) {
+    min-height: 48px;
+  }
+
+  .title-screen__minor .btn--md {
+    min-height: 42px;
+  }
+
+  .title-screen__footnote {
+    font-size: 11.5px;
+  }
 }
 
 /* ════════════════════════════════════════════════════════════════════
