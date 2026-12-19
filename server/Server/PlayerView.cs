@@ -13,6 +13,7 @@ public class PlayerView
     public string HostId { get; set; } = string.Empty;
     public int RoundNumber { get; set; }
     public string? StarterId { get; set; }
+    public int GamesPlayed { get; set; }
     public SettingsView Settings { get; set; } = new SettingsView();
     public List<PlayerInfoView> Players { get; set; } = new List<PlayerInfoView>();
     public VotingView Voting { get; set; } = new VotingView();
@@ -38,6 +39,7 @@ public class PlayerInfoView
     public bool IsAlive { get; set; }
     public bool IsConnected { get; set; }
     public bool HasSeenCard { get; set; }
+    public int Score { get; set; }
 }
 
 public class VotingView

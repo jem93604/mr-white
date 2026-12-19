@@ -41,6 +41,10 @@ public class GameRoom
     // Word pairs already used in this room, kept across restarts so a new game avoids repeats.
     public List<string> UsedKeys { get; set; } = new List<string>();
 
+    // Cumulative points across games in this room session, kept across restarts.
+    public Dictionary<string, int> SessionScores { get; } = new Dictionary<string, int>();
+    public int GamesPlayed { get; private set; }
+
     // Touched on every successful change. The cleanup service uses it to find idle rooms.
     public DateTimeOffset LastActivityAt { get; set; }
 
@@ -331,6 +335,7 @@ public class GameRoom
         {
             Win = win;
             Phase = Phases.Results;
+            RecordGameResults();
         }
         else
         {
@@ -361,6 +366,7 @@ public class GameRoom
         {
             Win = VotingRules.GuessWin(Deal, actor.Id, EliminatedIds);
             Phase = Phases.Results;
+            RecordGameResults();
         }
         else
         {
@@ -369,6 +375,7 @@ public class GameRoom
             {
                 Win = win;
                 Phase = Phases.Results;
+                RecordGameResults();
             }
             else
             {
@@ -379,6 +386,36 @@ public class GameRoom
         Votes.Clear();
         RevoteCandidateIds.Clear();
         MarkChanged();
+    }
+
+    public List<string> Kick(RoomPlayer actor, string? targetId)
+    {
+        RequireHost(actor);
+        if (Phase != Phases.Lobby)
+        {
+            throw new GameException(409, "Players can only be kicked in the lobby.");
+        }
+        if (string.IsNullOrWhiteSpace(targetId))
+        {
+            throw new GameException(400, "Pick a player to kick.");
+        }
+
+        RoomPlayer? target = FindPlayerById(targetId.Trim());
+        if (target == null)
+        {
+            throw new GameException(404, "Player not found.");
+        }
+        if (target.Id == actor.Id)
+        {
+            throw new GameException(400, "You cannot kick yourself.");
+        }
+
+        List<string> connectionIds = new List<string>(target.Connections);
+        target.Connections.Clear();
+        Players.Remove(target);
+        SessionScores.Remove(target.Id);
+        MarkChanged();
+        return connectionIds;
     }
 
     public void Restart(RoomPlayer actor)
@@ -406,8 +443,26 @@ public class GameRoom
             player.HasSeenCard = false;
         }
 
-        // UsedKeys is deliberately kept so the next game avoids the same word pairs.
+        // UsedKeys, SessionScores and GamesPlayed are deliberately kept across restarts.
         MarkChanged();
+    }
+
+    private void RecordGameResults()
+    {
+        GamesPlayed = GamesPlayed + 1;
+        if (Deal == null || Win == null)
+        {
+            return;
+        }
+
+        foreach (RoundEntry entry in VotingRules.WinEntries(Deal, Win))
+        {
+            if (!SessionScores.TryGetValue(entry.PlayerId, out int current))
+            {
+                current = 0;
+            }
+            SessionScores[entry.PlayerId] = current + entry.Points;
+        }
     }
 
     private void StartNextRound()
@@ -450,6 +505,7 @@ public class GameRoom
         view.HostId = HostPlayerId;
         view.RoundNumber = RoundNumber;
         view.StarterId = Phase == Phases.Lobby ? null : StarterId;
+        view.GamesPlayed = GamesPlayed;
 
         view.Settings.PlayerCount = Settings.PlayerCount;
         view.Settings.UndercoverCount = Settings.UndercoverCount;
@@ -465,6 +521,7 @@ public class GameRoom
             info.IsAlive = player.IsAlive;
             info.IsConnected = player.Connections.Count > 0;
             info.HasSeenCard = player.HasSeenCard;
+            info.Score = SessionScores.TryGetValue(player.Id, out int s) ? s : 0;
             view.Players.Add(info);
         }
 

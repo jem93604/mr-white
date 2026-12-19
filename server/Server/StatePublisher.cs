@@ -51,6 +51,22 @@ public class StatePublisher
         }
     }
 
+    public async Task NotifyKicked(IEnumerable<string> connectionIds, string message)
+    {
+        foreach (string connectionId in connectionIds)
+        {
+            try
+            {
+                await _hub.Clients.Client(connectionId).SendAsync("Kicked", new { message });
+            }
+            catch (Exception exception)
+            {
+                // One dead socket must not stop other evicted tabs from being notified.
+                _logger.LogWarning(exception, "Could not send kicked notice to connection {ConnectionId}.", connectionId);
+            }
+        }
+    }
+
     // A tiny pair of values so we can build all states before sending any.
     private class StateMessage
     {

@@ -188,6 +188,16 @@ app.MapPost("/api/rooms/{code}/guess", async (string code, GuessRequest? body, H
     return Results.Ok(new OkResponse());
 }).RequireRateLimiting("command");
 
+app.MapPost("/api/rooms/{code}/kick", async (string code, KickRequest? body, HttpRequest request, RoomManager rooms, StatePublisher publisher) =>
+{
+    string token = RequestTokens.Read(request);
+    string? targetId = body == null ? null : body.TargetId;
+    KickResult result = rooms.Kick(code, token, targetId);
+    await publisher.NotifyKicked(result.KickedConnectionIds, "You were removed from the room by the host.");
+    await publisher.PublishRoom(result.Room);
+    return Results.Ok(new OkResponse());
+}).RequireRateLimiting("command");
+
 app.MapPost("/api/rooms/{code}/restart", async (string code, HttpRequest request, RoomManager rooms, StatePublisher publisher) =>
 {
     string token = RequestTokens.Read(request);

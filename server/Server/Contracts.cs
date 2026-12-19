@@ -35,6 +35,11 @@ public class VoteRequest
     public string? TargetId { get; set; }
 }
 
+public class KickRequest
+{
+    public string? TargetId { get; set; }
+}
+
 public class GuessRequest
 {
     public string? Guess { get; set; }

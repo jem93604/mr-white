@@ -22,6 +22,19 @@ public class RoomJoinResult
     }
 }
 
+// Returned by Kick so the endpoint can notify evicted connections and publish the room.
+public class KickResult
+{
+    public GameRoom Room { get; }
+    public List<string> KickedConnectionIds { get; }
+
+    public KickResult(GameRoom room, List<string> kickedConnectionIds)
+    {
+        Room = room;
+        KickedConnectionIds = kickedConnectionIds;
+    }
+}
+
 // The hub uses this to turn a join attempt into { ok, error } without exceptions.
 public class HubConnectionResult
 {
@@ -206,6 +219,22 @@ public class RoomManager
             room.Guess(actor, guess);
         }
         return room;
+    }
+
+    public KickResult Kick(string? code, string? token, string? targetId)
+    {
+        GameRoom room = RequireRoom(code);
+        List<string> kickedIds;
+        lock (room.SyncRoot)
+        {
+            RoomPlayer actor = ResolvePlayer(room, token);
+            kickedIds = room.Kick(actor, targetId);
+            foreach (string connectionId in kickedIds)
+            {
+                _connections.TryRemove(connectionId, out _);
+            }
+        }
+        return new KickResult(room, kickedIds);
     }
 
     public GameRoom Restart(string? code, string? token)

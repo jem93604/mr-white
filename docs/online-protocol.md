@@ -32,7 +32,7 @@ is just `{ "ok": true }` (or an error); the updated game state always arrives se
 | Header | When |
 | --- | --- |
 | `Content-Type: application/json` | On requests with a JSON body |
-| `X-Player-Token: <token>` | On `GET /api/rooms/{code}/state` and on **every** room command (`settings`, `start`, `card-seen`, `open-voting`, `vote`, `continue`, `guess`, `restart`, `GET state`) |
+| `X-Player-Token: <token>` | On `GET /api/rooms/{code}/state` and on **every** room command (`settings`, `start`, `card-seen`, `open-voting`, `vote`, `continue`, `guess`, `kick`, `restart`, `GET state`) |
 
 Create and join do not take a token. Missing token → `401 { "error": "Missing player token." }`;
 unknown token for that room → `401 { "error": "Invalid player token." }`.
@@ -194,12 +194,26 @@ omitted numeric fields become `0` and omitted category becomes `""`, which fails
 - Errors: `409 There is no Mr. White guess right now.`,
   `403 Only the eliminated Mr. White can guess.`, `400 Enter a guess.`, `401`, `404`, `429`.
 
+### `POST /api/rooms/{code}/kick` — host removes a player from the lobby
+
+- Header: `X-Player-Token` (host). Body: `{ "targetId": "<playerId>" }`.
+- Preconditions: phase `lobby`, target exists in the room, target is not the host.
+- Success `200 { "ok": true }`; removes the player from the room and deletes their session score,
+  invalidates their token (`401` on subsequent `/state` and command requests), detaches all of
+  their SignalR connections, pushes `Kicked` (`{ "message": "You were removed from the room by the host." }`)
+  to those connections, and publishes updated state to the remaining players.
+- Errors: `401` missing/invalid token, `403 Only the host can do that.`,
+  `404 Room not found.` / `404 Player not found.`,
+  `400 Pick a player to kick.` / `400 You cannot kick yourself.`,
+  `409 Players can only be kicked in the lobby.`, `429`.
+
 ### `POST /api/rooms/{code}/restart` — host returns to lobby
 
 - Header: `X-Player-Token` (host). No body. Precondition: phase `results`.
 - Success `200 { "ok": true }`; phase becomes `lobby`, round 0, deal/roles/words/elimination/
   results/votes cleared, every player alive again and `hasSeenCard=false`. The same players and
-  settings are kept, and previously used word pairs are remembered so the next game avoids them.
+  settings are kept, previously used word pairs are remembered so the next game avoids them, and
+  cumulative session scores (`gamesPlayed` and `players[].score`) are preserved.
 - Errors: `401`, `403` not host, `404`, `409 You can only restart after the game ends.`, `429`.
 
 ---
@@ -217,9 +231,10 @@ their **own personalized copy**; there is no shared broadcast payload.
   "hostId": "4c26...e59a",
   "roundNumber": 2,
   "starterId": "9a01...",
+  "gamesPlayed": 1,
   "settings": { "playerCount": 5, "undercoverCount": 1, "mrWhiteCount": 1, "category": "All" },
   "players": [
-    { "id": "4c26...e59a", "name": "Asha", "isHost": true, "isAlive": true, "isConnected": true, "hasSeenCard": true }
+    { "id": "4c26...e59a", "name": "Asha", "isHost": true, "isAlive": true, "isConnected": true, "hasSeenCard": true, "score": 2 }
   ],
   "voting": {
     "votedPlayerIds": ["4c26...e59a"],
@@ -260,8 +275,9 @@ their **own personalized copy**; there is no shared broadcast payload.
 | `hostId` | `playerId` of the host (the creator; never changes in Phase 1, even if disconnected or eliminated). |
 | `roundNumber` | `0` in lobby, `1` after start, increments each time a new discussion round begins. |
 | `starterId` | `null` in lobby; otherwise the player who gives the first clue in the current round (dealt starter, or `activeStarter` after eliminations). |
+| `gamesPlayed` | Number of games completed in this room session (starts at `0`; increments once when transitioning to `results`; kept across restarts). |
 | `settings` | `{ playerCount, undercoverCount, mrWhiteCount, category }`. |
-| `players` | Public roster in join order: `{ id, name, isHost, isAlive, isConnected, hasSeenCard }`. Contains **no** roles, words, or votes. `isAlive` is false once eliminated; `isConnected` is true when the player has at least one open hub connection. |
+| `players` | Public roster in join order: `{ id, name, isHost, isAlive, isConnected, hasSeenCard, score }`. Contains **no** roles, words, or votes. `isAlive` is false once eliminated; `isConnected` is true when the player has at least one open hub connection; `score` is the player's cumulative session score across games in this room (starts at `0`, removed if kicked). |
 | `voting` | `{ votedPlayerIds: string[], revoteCandidateIds: string[], totalLivingPlayers: number }`. `votedPlayerIds` lists living players who have voted (not whom they voted for). `revoteCandidateIds` is non-empty only during a tie revote and restricts targets to those players. `totalLivingPlayers` is the alive count. |
 | `elimination` | `null` until an elimination has happened; present during `elimination`, `mrwhite-guess`, and `results` as `{ playerId, role }`, where `role` is `"civilian"`, `"undercover"`, or `"mrwhite"`. This is the only public role reveal before `results`. |
 | `guess` | `null` except in `mrwhite-guess`, where it is `{ guesserId }` (the eliminated Mr. White). The guessed text is **never** sent to clients. |
@@ -318,7 +334,7 @@ their **own personalized copy**; there is no shared broadcast payload.
 
 1. Before `results`, a player's payload contains **no other player's role or word**, and
    Mr. White's payload contains no words at all (their own `word` is `null`).
-2. `players[]` rows only expose `id, name, isHost, isAlive, isConnected, hasSeenCard`.
+2. `players[]` rows only expose `id, name, isHost, isAlive, isConnected, hasSeenCard, score`.
 3. During `elimination` / `mrwhite-guess` / `results`, only the most recently eliminated player's
    role is public via `elimination`; all other roles and both words stay hidden until `results`.
 4. Votes are private: publicly only `voting.votedPlayerIds` (who voted, not for whom) is visible;
@@ -368,7 +384,9 @@ Key rules:
   `/hubs/game/negotiate`.
 - JSON protocol, camelCase property names. No auth header/cookie is needed for the hub itself;
   the player's identity is the token passed to `JoinRoom`.
-- **Server → client event:** `StateMessage`, with one argument: the personalized `PlayerView`.
+- **Server → client events:**
+  - `StateMessage`, with one argument: the personalized `PlayerView`.
+  - `Kicked`, with one argument: `{ "message": "You were removed from the room by the host." }` (sent to all hub connections of a kicked player before they are detached; those connections will no longer receive `StateMessage`).
 - **Client → server method:** `JoinRoom(roomCode, token)` → returns
   `{ "ok": true, "error": null }` or `{ "ok": false, "error": "..." }`:
   - `"Room not found."` — unknown/cleaned-up room code (or room expired);
@@ -439,7 +457,7 @@ Exceeding a limit returns `429` with `{ "error": "Too many requests. Please wait
 | --- | --- | --- |
 | `create` | 5 / min | `POST /api/rooms` |
 | `join` | 20 / min | `POST /api/rooms/{code}/join` |
-| `command` | 120 / min | `GET /api/rooms/{code}/state` and every room command (`settings`, `start`, `card-seen`, `open-voting`, `vote`, `continue`, `guess`, `restart`) |
+| `command` | 120 / min | `GET /api/rooms/{code}/state` and every room command (`settings`, `start`, `card-seen`, `open-voting`, `vote`, `continue`, `guess`, `kick`, `restart`) |
 | `hub` | 60 / min | `/hubs/game` (negotiate/connect/poll requests) |
 
 Values are configurable under `RateLimits` in `appsettings.json` (`CreatePerMinute`,
