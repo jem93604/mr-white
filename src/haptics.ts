@@ -31,3 +31,39 @@ export async function saveSuccess(): Promise<void> {
     /* no haptics available — ignore */
   }
 }
+
+/** Medium impact when casting or locking in a vote. */
+export async function voteHaptic(): Promise<void> {
+  try {
+    await Haptics.impact({ style: ImpactStyle.Medium });
+  } catch {
+    /* no haptics available — ignore */
+  }
+}
+
+/** Warning notification when a player is eliminated. */
+export async function eliminateHaptic(): Promise<void> {
+  try {
+    await Haptics.notification({ type: NotificationType.Warning });
+  } catch {
+    /* no haptics available — ignore */
+  }
+}
+
+/** Success notification when a round or game is won. */
+export async function winHaptic(): Promise<void> {
+  try {
+    await Haptics.notification({ type: NotificationType.Success });
+  } catch {
+    /* no haptics available — ignore */
+  }
+}
+
+/** Heavy impact when kicking a player. */
+export async function kickHaptic(): Promise<void> {
+  try {
+    await Haptics.impact({ style: ImpactStyle.Heavy });
+  } catch {
+    /* no haptics available — ignore */
+  }
+}
