@@ -1,0 +1,1004 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Mr. White — online test client</title>
+  <!-- An empty icon stops the browser from asking for /favicon.ico. -->
+  <link rel="icon" href="data:,">
+  <style>
+    :root {
+      color-scheme: dark;
+      --bg: #14151c;
+      --panel: #1f2130;
+      --panel-2: #282b3d;
+      --line: #383c55;
+      --text: #f2f3f8;
+      --muted: #a5a9c2;
+      --accent: #ffb347;
+      --accent-2: #7ad3ff;
+      --good: #58d68d;
+      --bad: #ff6b6b;
+      --warn: #ffd166;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+    }
+    .header {
+      padding: 12px 18px;
+      background: #101118;
+      border-bottom: 1px solid var(--line);
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      position: sticky;
+      top: 0;
+      z-index: 2;
+    }
+    .header-row { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+    .brand { font-weight: 700; letter-spacing: 0.02em; margin-right: 4px; }
+    .pill {
+      background: var(--panel-2);
+      border: 1px solid var(--line);
+      border-radius: 999px;
+      padding: 4px 12px;
+      font-size: 14px;
+      white-space: nowrap;
+    }
+    .dot { width: 10px; height: 10px; border-radius: 50%; background: #777; display: inline-block; }
+    .dot.connected { background: var(--good); }
+    .dot.connecting, .dot.reconnecting { background: var(--warn); }
+    .dot.disconnected { background: var(--bad); }
+    .status-text { font-size: 14px; color: var(--muted); }
+    .raw { font-size: 13px; color: var(--muted); }
+    .raw pre {
+      background: #0c0d12;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      padding: 10px;
+      max-height: 260px;
+      overflow: auto;
+      font-size: 12px;
+      white-space: pre-wrap;
+      word-break: break-word;
+    }
+    .error {
+      margin: 12px 18px 0;
+      padding: 10px 14px;
+      border-radius: 8px;
+      background: #4a1f24;
+      border: 1px solid #a33a43;
+      color: #ffd9dc;
+      font-size: 14px;
+    }
+    main { padding: 18px; max-width: 980px; margin: 0 auto; }
+    .panel {
+      background: var(--panel);
+      border: 1px solid var(--line);
+      border-radius: 14px;
+      padding: 18px;
+      margin-bottom: 16px;
+    }
+    .card {
+      background: var(--panel-2);
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      padding: 16px;
+      margin-bottom: 14px;
+    }
+    .split { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 14px; }
+    .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; }
+    h1 { margin: 0 0 8px; font-size: 24px; }
+    h2 { margin: 0 0 12px; font-size: 19px; }
+    h3 { margin: 18px 0 8px; font-size: 15px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.06em; }
+    p { margin: 8px 0; line-height: 1.45; }
+    label { display: flex; flex-direction: column; gap: 5px; font-size: 13px; color: var(--muted); margin-bottom: 10px; }
+    input, select {
+      background: #13141d;
+      color: var(--text);
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      padding: 9px 10px;
+      font-size: 15px;
+      width: 100%;
+    }
+    button {
+      font: inherit;
+      cursor: pointer;
+      border: 1px solid var(--line);
+      background: var(--panel-2);
+      color: var(--text);
+      border-radius: 9px;
+      padding: 9px 14px;
+      font-size: 15px;
+    }
+    button:hover:not(:disabled) { border-color: var(--accent-2); }
+    button:disabled { opacity: 0.45; cursor: not-allowed; }
+    .btn.primary { background: var(--accent); color: #1b1300; border-color: var(--accent); font-weight: 700; }
+    .btn.small { padding: 5px 10px; font-size: 13px; }
+    .btn.danger { border-color: #a33a43; color: #ffb3ba; }
+    .muted { color: var(--muted); font-size: 14px; }
+    .room-code-big { font-size: 44px; font-weight: 800; letter-spacing: 0.14em; color: var(--accent); }
+    ul.player-list { list-style: none; padding: 0; margin: 0; display: flex; flex-direction: column; gap: 6px; }
+    li.player {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+      background: var(--panel-2);
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      padding: 8px 10px;
+    }
+    li.player.out { opacity: 0.55; }
+    .badge {
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.05em;
+      border-radius: 999px;
+      padding: 2px 8px;
+      border: 1px solid var(--line);
+    }
+    .badge.host { background: #4b3410; color: #ffd58a; border-color: #8a6420; }
+    .badge.you { background: #17364b; color: #a9e2ff; border-color: #2f6c92; }
+    .badge.seen { background: #163a28; color: #a7f0c2; border-color: #2c7349; }
+    .your-card { text-align: center; padding: 28px 16px; }
+    .your-card .role { font-size: 26px; font-weight: 800; margin: 6px 0; }
+    .your-card .word { font-size: 32px; font-weight: 800; color: var(--accent); margin-top: 8px; }
+    .your-card.mrwhite .word { font-size: 19px; color: var(--accent-2); }
+    .your-card.small { padding: 12px; text-align: left; }
+    .your-card.small .role { font-size: 17px; margin: 2px 0; }
+    .your-card.small .word { font-size: 19px; margin-top: 2px; }
+    .vote-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 10px; }
+    .vote-btn { padding: 14px 12px; font-size: 16px; }
+    .vote-btn.selected { background: #3a2a10; border-color: var(--accent); color: #ffe0a8; }
+    .voted-progress { font-size: 15px; margin: 10px 0; }
+    table { width: 100%; border-collapse: collapse; margin-top: 10px; }
+    th, td { text-align: left; padding: 8px 10px; border-bottom: 1px solid var(--line); }
+    th { color: var(--muted); font-size: 13px; text-transform: uppercase; letter-spacing: 0.05em; }
+    .word-pair { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 10px; }
+    .word-box { background: var(--panel-2); border: 1px solid var(--line); border-radius: 10px; padding: 12px; }
+    .word-box .label { font-size: 12px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.06em; }
+    .word-box .value { font-size: 22px; font-weight: 800; color: var(--accent); margin-top: 4px; }
+    .big-result { font-size: 24px; font-weight: 800; margin-bottom: 4px; }
+  </style>
+</head>
+<body data-phase="entry">
+  <!-- Header: always visible. Only the text inside is updated by JS. -->
+  <header class="header">
+    <div class="header-row">
+      <span class="brand">Mr. White · test client</span>
+      <span class="pill" id="room-code-label" data-testid="room-code">—</span>
+      <span class="pill" id="name-label" data-testid="your-name">—</span>
+      <span class="dot offline" id="connection-dot"></span>
+      <span class="status-text" id="connection-status" data-testid="connection-status" data-status="offline">Offline</span>
+      <button type="button" class="btn small danger" data-testid="leave-btn" data-action="leave">Leave / forget this tab</button>
+    </div>
+    <div class="header-row">
+      <span class="pill" id="header-card" data-testid="header-card">Not dealt yet</span>
+    </div>
+    <details class="raw" id="raw-details">
+      <summary>Raw state</summary>
+      <pre id="raw-json">(no state yet)</pre>
+    </details>
+  </header>
+
+  <div id="error-banner" class="error" data-testid="error-banner" role="alert" hidden></div>
+  <main id="view"></main>
+
+  <!-- Vendored SignalR browser client (8.0.7), so this page works offline. -->
+  <script src="/signalr.min.js"></script>
+  <script>
+    'use strict';
+
+    // ------------------------------------------------------------------
+    // Small pieces of page state
+    // ------------------------------------------------------------------
+
+    // sessionStorage survives a reload of THIS tab, but is not shared with
+    // other tabs. That is exactly what one-player-per-tab needs.
+    var SESSION_KEY = 'mrwhite.test.session';
+
+    var session = null;         // { roomCode, playerId, token, name }
+    var state = null;           // latest PlayerView from the server
+    var latestVersion = -1;     // ignore StateMessage with a lower version
+    var connection = null;      // SignalR HubConnection
+    var busy = false;           // true while a command request is in flight
+    var categoryInfo = { categories: [], allCategory: 'All' };
+
+    var viewEl = document.getElementById('view');
+    var errorEl = document.getElementById('error-banner');
+    var roomCodeEl = document.getElementById('room-code-label');
+    var nameEl = document.getElementById('name-label');
+    var headerCardEl = document.getElementById('header-card');
+    var rawJsonEl = document.getElementById('raw-json');
+    var statusEl = document.getElementById('connection-status');
+    var statusDotEl = document.getElementById('connection-dot');
+
+    // ------------------------------------------------------------------
+    // Tiny helpers
+    // ------------------------------------------------------------------
+
+    // Escape text before putting it inside HTML so a player name can never
+    // inject tags.
+    function esc(value) {
+      return String(value === null || value === undefined ? '' : value)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
+    function byTestId(id) {
+      return viewEl.querySelector('[data-testid="' + id + '"]');
+    }
+
+    function roleLabel(role) {
+      if (role === 'civilian') return 'Civilian';
+      if (role === 'undercover') return 'Undercover';
+      if (role === 'mrwhite') return 'Mr. White';
+      return 'Unknown';
+    }
+
+    function outcomeLabel(outcome) {
+      if (outcome === 'civilians') return 'Civilians win';
+      if (outcome === 'undercover') return 'Undercover wins';
+      if (outcome === 'mrwhite') return 'Mr. White wins';
+      return String(outcome || '');
+    }
+
+    function reasonLabel(reason) {
+      if (reason === 'specials-eliminated') return 'All specials were eliminated';
+      if (reason === 'parity') return 'The specials reached parity with the civilians';
+      if (reason === 'mrwhite-guess') return 'Mr. White guessed the civilian word';
+      return String(reason || '');
+    }
+
+    function playerName(playerId) {
+      if (!state) return '';
+      var found = state.players.find(function (p) { return p.id === playerId; });
+      return found ? found.name : '(unknown player)';
+    }
+
+    function showError(message) {
+      if (message) {
+        errorEl.textContent = message;
+        errorEl.hidden = false;
+      } else {
+        errorEl.textContent = '';
+        errorEl.hidden = true;
+      }
+    }
+
+    var STATUS_TEXT = {
+      offline: 'Offline',
+      connecting: 'Connecting…',
+      connected: 'Connected',
+      reconnecting: 'Reconnecting…',
+      disconnected: 'Disconnected'
+    };
+
+    function setStatus(kind) {
+      statusEl.dataset.status = kind;
+      statusEl.textContent = STATUS_TEXT[kind] || kind;
+      statusDotEl.className = 'dot ' + kind;
+    }
+
+    // ------------------------------------------------------------------
+    // Talking to the REST API
+    // ------------------------------------------------------------------
+
+    // Sends a JSON request. On failure throws an Error carrying the server's
+    // { "error": "..." } message when there is one.
+    async function api(method, path, body, token) {
+      var headers = {};
+      if (body !== undefined) headers['Content-Type'] = 'application/json';
+      if (token) headers['X-Player-Token'] = token;
+
+      var response = await fetch(path, {
+        method: method,
+        headers: headers,
+        body: body === undefined ? undefined : JSON.stringify(body)
+      });
+
+      var data = null;
+      try { data = await response.json(); } catch (ignored) { data = null; }
+
+      if (!response.ok) {
+        var message = data && data.error ? data.error : 'Request failed (HTTP ' + response.status + ')';
+        throw new Error(message);
+      }
+      return data;
+    }
+
+    function roomPath(action) {
+      return '/api/rooms/' + encodeURIComponent(session.roomCode) + '/' + action;
+    }
+
+    function postCommand(action, body) {
+      return api('POST', roomPath(action), body, session.token);
+    }
+
+    // Runs a button action, showing any error in the error banner.
+    async function runCommand(action) {
+      if (busy) return;
+      busy = true;
+      showError(null);
+      try {
+        await action();
+      } catch (error) {
+        showError(error && error.message ? error.message : String(error));
+      } finally {
+        busy = false;
+      }
+    }
+
+    async function loadCategories() {
+      try {
+        var data = await api('GET', '/api/categories');
+        if (data && Array.isArray(data.categories)) {
+          categoryInfo = {
+            categories: data.categories,
+            allCategory: data.allCategory || 'All'
+          };
+        }
+      } catch (error) {
+        // Keep the "All" fallback; the page still works.
+      }
+    }
+
+    function categoryOptions(selected) {
+      var names = [categoryInfo.allCategory || 'All'];
+      categoryInfo.categories.forEach(function (name) {
+        if (names.indexOf(name) === -1) names.push(name);
+      });
+      if (selected && names.indexOf(selected) === -1) names.push(selected);
+
+      return names.map(function (name) {
+        var isSelected = name === selected ? ' selected' : '';
+        return '<option value="' + esc(name) + '"' + isSelected + '>' + esc(name) + '</option>';
+      }).join('');
+    }
+
+    // ------------------------------------------------------------------
+    // Session storage
+    // ------------------------------------------------------------------
+
+    function saveSession(data, name) {
+      session = {
+        roomCode: data.roomCode,
+        playerId: data.playerId,
+        token: data.token,
+        name: name
+      };
+      try {
+        sessionStorage.setItem(SESSION_KEY, JSON.stringify(session));
+      } catch (ignored) { /* private mode etc. */ }
+    }
+
+    function readSavedSession() {
+      var raw = null;
+      try { raw = sessionStorage.getItem(SESSION_KEY); } catch (ignored) { raw = null; }
+      if (!raw) return null;
+
+      try {
+        var parsed = JSON.parse(raw);
+        if (parsed && parsed.roomCode && parsed.token) return parsed;
+      } catch (ignored) { /* corrupt entry */ }
+      return null;
+    }
+
+    function clearSavedSession() {
+      try { sessionStorage.removeItem(SESSION_KEY); } catch (ignored) { /* ignore */ }
+    }
+
+    // ------------------------------------------------------------------
+    // SignalR connection
+    // ------------------------------------------------------------------
+
+    async function connectHub() {
+      // Close any previous connection before opening a new one.
+      if (connection) {
+        var old = connection;
+        connection = null;
+        try { await old.stop(); } catch (ignored) { /* ignore */ }
+      }
+
+      setStatus('connecting');
+
+      var conn = new signalR.HubConnectionBuilder()
+        .withUrl('/hubs/game')
+        .withAutomaticReconnect()
+        .build();
+      connection = conn;
+
+      // The server pushes a full personalized PlayerView after every change.
+      conn.on('StateMessage', function (incoming) {
+        applyState(incoming);
+      });
+
+      conn.onreconnecting(function () {
+        if (connection === conn) setStatus('reconnecting');
+      });
+
+      conn.onreconnected(async function () {
+        if (connection !== conn) return;
+        setStatus('connected');
+        // A reconnected socket is a NEW connection id on the server, so the
+        // tab must tell the hub which room and player it belongs to again.
+        try {
+          var result = await conn.invoke('JoinRoom', session.roomCode, session.token);
+          if (!result || !result.ok) {
+            await resetToEntry(result && result.error ? result.error : 'Could not rejoin the room.');
+          }
+        } catch (error) {
+          if (connection === conn) showError('Reconnect failed: ' + error.message);
+        }
+      });
+
+      conn.onclose(function () {
+        if (connection === conn) setStatus('disconnected');
+      });
+
+      try {
+        await conn.start();
+      } catch (error) {
+        if (connection === conn) {
+          setStatus('disconnected');
+          showError('Could not connect to the server: ' + error.message);
+        }
+        return;
+      }
+
+      if (connection !== conn) return;
+      setStatus('connected');
+
+      try {
+        var joinResult = await conn.invoke('JoinRoom', session.roomCode, session.token);
+        if (!joinResult || !joinResult.ok) {
+          await resetToEntry(joinResult && joinResult.error ? joinResult.error : 'Could not join the room.');
+        }
+      } catch (error) {
+        if (connection === conn) showError('JoinRoom failed: ' + error.message);
+      }
+    }
+
+    // Drop the session, disconnect and go back to the entry screen.
+    async function resetToEntry(message) {
+      var conn = connection;
+      connection = null;
+      if (conn) {
+        try { await conn.stop(); } catch (ignored) { /* ignore */ }
+      }
+      session = null;
+      state = null;
+      latestVersion = -1;
+      clearSavedSession();
+      setStatus('offline');
+      showError(message || null);
+      render();
+    }
+
+    function leaveThisTab() {
+      clearSavedSession();
+      var conn = connection;
+      connection = null;
+      if (conn) {
+        try { conn.stop(); } catch (ignored) { /* ignore */ }
+      }
+      window.location.reload();
+    }
+
+    // ------------------------------------------------------------------
+    // Applying incoming state
+    // ------------------------------------------------------------------
+
+    function applyState(incoming) {
+      if (!incoming || typeof incoming.version !== 'number') return;
+      // Messages can arrive out of order; never go backwards.
+      if (incoming.version < latestVersion) return;
+
+      latestVersion = incoming.version;
+      state = incoming;
+      render();
+    }
+
+    // ------------------------------------------------------------------
+    // Rendering
+    // ------------------------------------------------------------------
+
+    function render() {
+      // body[data-phase] lets tests (and CSS) know which screen is showing.
+      document.body.dataset.phase = state ? state.phase : 'entry';
+
+      // Header
+      roomCodeEl.textContent = session ? session.roomCode : '—';
+      var myName = session ? session.name : '—';
+      if (state && state.players) {
+        var me = state.players.find(function (p) { return p.id === state.you.playerId; });
+        if (me) myName = me.name;
+      }
+      nameEl.textContent = myName;
+
+      if (state && state.you && state.you.role) {
+        var role = state.you.role;
+        if (role === 'mrwhite') {
+          headerCardEl.textContent = 'Mr. White — no word';
+        } else {
+          headerCardEl.textContent = roleLabel(role) + ' — ' + (state.you.word || '');
+        }
+      } else {
+        headerCardEl.textContent = 'Not dealt yet';
+      }
+      rawJsonEl.textContent = state ? JSON.stringify(state, null, 2) : '(no state yet)';
+
+      // Main view
+      if (!session) {
+        viewEl.innerHTML = entryHtml();
+      } else if (!state) {
+        viewEl.innerHTML = '<section class="panel"><h2>Restoring your session…</h2><p class="muted">Checking the room with the saved token.</p></section>';
+      } else if (state.phase === 'lobby') {
+        viewEl.innerHTML = lobbyHtml(state);
+      } else if (state.phase === 'dealing') {
+        viewEl.innerHTML = dealingHtml(state);
+      } else if (state.phase === 'discussion') {
+        viewEl.innerHTML = discussionHtml(state);
+      } else if (state.phase === 'voting') {
+        viewEl.innerHTML = votingHtml(state);
+      } else if (state.phase === 'elimination') {
+        viewEl.innerHTML = eliminationHtml(state);
+      } else if (state.phase === 'mrwhite-guess') {
+        viewEl.innerHTML = guessHtml(state);
+      } else if (state.phase === 'results') {
+        viewEl.innerHTML = resultsHtml(state);
+      } else {
+        viewEl.innerHTML = '<section class="panel"><h2>Unknown phase: ' + esc(state.phase) + '</h2></section>';
+      }
+    }
+
+    function entryHtml() {
+      return '' +
+        '<section class="panel">' +
+          '<h1>Mr. White online — test client</h1>' +
+          '<p class="muted">Each browser tab is one player. Create a room in one tab, then join with the room code from the other tabs. ' +
+          'Reloading a tab restores its player from this tab\'s sessionStorage.</p>' +
+          '<div class="card">' +
+            '<label>Your name' +
+              '<input data-testid="name-input" maxlength="20" placeholder="e.g. Asha" autocomplete="off">' +
+            '</label>' +
+          '</div>' +
+          '<div class="split">' +
+            '<div class="card">' +
+              '<h2>Create a room (host)</h2>' +
+              '<div class="grid">' +
+                '<label>Players' +
+                  '<input type="number" min="3" max="12" value="6" data-testid="settings-player-count">' +
+                '</label>' +
+                '<label>Undercover' +
+                  '<input type="number" min="0" max="3" value="1" data-testid="settings-undercover">' +
+                '</label>' +
+                '<label>Mr. White' +
+                  '<input type="number" min="0" max="2" value="1" data-testid="settings-mrwhite">' +
+                '</label>' +
+                '<label>Category' +
+                  '<select data-testid="settings-category">' + categoryOptions(categoryInfo.allCategory || 'All') + '</select>' +
+                '</label>' +
+              '</div>' +
+              '<button type="button" class="btn primary" data-testid="create-btn" data-action="create">Create room</button>' +
+            '</div>' +
+            '<div class="card">' +
+              '<h2>Join a room</h2>' +
+              '<label>Room code' +
+                '<input data-testid="join-code-input" maxlength="4" placeholder="ABCD" autocomplete="off" autocapitalize="characters">' +
+              '</label>' +
+              '<button type="button" class="btn primary" data-testid="join-btn" data-action="join">Join room</button>' +
+            '</div>' +
+          '</div>' +
+        '</section>';
+    }
+
+    function lobbyHtml(s) {
+      var isHost = s.you.isHost;
+      var players = s.players.map(function (p) {
+        return '<li class="player ' + (p.isConnected ? '' : 'out') + '" data-player-id="' + esc(p.id) + '">' +
+          '<span class="dot ' + (p.isConnected ? 'connected' : 'disconnected') + '"></span>' +
+          '<span class="player-name">' + esc(p.name) + '</span>' +
+          (p.id === s.you.playerId ? '<span class="badge you">YOU</span>' : '') +
+          (p.isHost ? '<span class="badge host">HOST</span>' : '') +
+          '<span class="muted">' + (p.isConnected ? 'connected' : 'disconnected') + '</span>' +
+        '</li>';
+      }).join('');
+
+      var hostControls = '';
+      if (isHost) {
+        hostControls = '' +
+          '<div class="card">' +
+            '<h2>Host settings</h2>' +
+            '<div class="grid">' +
+              '<label>Players' +
+                '<input type="number" min="3" max="12" value="' + esc(s.settings.playerCount) + '" data-testid="settings-player-count">' +
+              '</label>' +
+              '<label>Undercover' +
+                '<input type="number" min="0" max="3" value="' + esc(s.settings.undercoverCount) + '" data-testid="settings-undercover">' +
+              '</label>' +
+              '<label>Mr. White' +
+                '<input type="number" min="0" max="2" value="' + esc(s.settings.mrWhiteCount) + '" data-testid="settings-mrwhite">' +
+              '</label>' +
+              '<label>Category' +
+                '<select data-testid="settings-category">' + categoryOptions(s.settings.category) + '</select>' +
+              '</label>' +
+            '</div>' +
+            '<button type="button" data-testid="save-settings-btn" data-action="save-settings">Save settings</button>' +
+          '</div>' +
+          '<div class="card">' +
+            '<button type="button" class="btn primary" data-testid="start-btn" data-action="start"' +
+              (s.you.canStart ? '' : ' disabled') + '>Start game</button>' +
+            (s.you.canStart ? '' : '<p class="muted">Start is enabled when the room has exactly ' + esc(s.settings.playerCount) + ' players.</p>') +
+          '</div>';
+      } else {
+        hostControls = '<p class="muted">Waiting for the host to start the game…</p>';
+      }
+
+      return '' +
+        '<section class="panel">' +
+          '<h1>Lobby</h1>' +
+          '<p class="muted">Share this room code with the other players:</p>' +
+          '<div class="room-code-big" data-testid="lobby-room-code">' + esc(s.roomCode) + '</div>' +
+          '<p class="muted" data-testid="settings-summary">' +
+            esc(s.settings.playerCount) + ' players · ' +
+            esc(s.settings.undercoverCount) + ' Undercover · ' +
+            esc(s.settings.mrWhiteCount) + ' Mr. White · ' + esc(s.settings.category) +
+          '</p>' +
+          '<h3>Players <span data-testid="lobby-count">' + s.players.length + ' / ' + esc(s.settings.playerCount) + '</span></h3>' +
+          '<ul class="player-list">' + players + '</ul>' +
+        '</section>' +
+        hostControls;
+    }
+
+    function yourCardHtml(s, extraClass) {
+      var role = s.you.role;
+      var wordText = role === 'mrwhite'
+        ? 'No word — you are Mr. White'
+        : (s.you.word || '');
+      return '' +
+        '<div class="card your-card ' + (extraClass || '') + ' ' + esc(role || '') + '"' +
+          ' data-testid="your-card" data-role="' + esc(role || '') + '">' +
+          '<div class="muted">Your role</div>' +
+          '<div class="role" data-testid="card-role">' + roleLabel(role) + '</div>' +
+          '<div class="word" data-testid="card-word">' + esc(wordText) + '</div>' +
+        '</div>';
+    }
+
+    function dealingHtml(s) {
+      var seen = s.players.filter(function (p) { return p.hasSeenCard; }).length;
+      var list = s.players.map(function (p) {
+        return '<li class="player">' +
+          '<span class="player-name">' + esc(p.name) + '</span>' +
+          (p.isHost ? '<span class="badge host">HOST</span>' : '') +
+          (p.hasSeenCard ? '<span class="badge seen">seen</span>' : '<span class="muted">not yet</span>') +
+        '</li>';
+      }).join('');
+
+      var action = s.you.hasSeenCard
+        ? '<p class="muted">You have seen your card. Waiting for the others…</p>'
+        : '<button type="button" class="btn primary" data-testid="card-seen-btn" data-action="card-seen">I\'ve seen my card</button>';
+
+      return '' +
+        '<section class="panel">' +
+          '<h1>Your secret card</h1>' +
+          '<p class="muted">Keep it to yourself. Other players only see whether you have looked.</p>' +
+          yourCardHtml(s, '') +
+          action +
+          '<h3>Cards seen <span data-testid="seen-count">' + seen + ' / ' + s.players.length + '</span></h3>' +
+          '<ul class="player-list">' + list + '</ul>' +
+        '</section>';
+    }
+
+    function discussionHtml(s) {
+      var starterName = s.starterId ? playerName(s.starterId) : '—';
+      var alive = s.players.filter(function (p) { return p.isAlive; });
+      var out = s.players.filter(function (p) { return !p.isAlive; });
+
+      function listItems(list, extra) {
+        if (list.length === 0) return '<li class="muted">Nobody</li>';
+        return list.map(function (p) {
+          return '<li class="player ' + (p.isAlive ? '' : 'out') + '">' +
+            '<span class="player-name">' + esc(p.name) + '</span>' +
+            (p.isHost ? '<span class="badge host">HOST</span>' : '') +
+            (p.id === s.you.playerId ? '<span class="badge you">YOU</span>' : '') +
+            (p.isAlive ? '' : '<span class="badge">OUT</span>') +
+            (extra || '') +
+          '</li>';
+        }).join('');
+      }
+
+      var hostControl = s.you.canOpenVoting
+        ? '<button type="button" class="btn primary" data-testid="open-voting-btn" data-action="open-voting">Open voting</button>'
+        : '<p class="muted">Waiting for the host to open voting…</p>';
+
+      return '' +
+        '<section class="panel">' +
+          '<h1>Discussion</h1>' +
+          '<p>Round <strong data-testid="round-number">' + esc(s.roundNumber) + '</strong> · ' +
+            'Starter: <strong data-testid="starter-name">' + esc(starterName) + '</strong></p>' +
+          '<p class="muted">Give clues in order. Do not say your secret word.</p>' +
+          '<h3>Alive</h3>' +
+          '<ul class="player-list" data-testid="alive-list">' + listItems(alive) + '</ul>' +
+          '<h3>Out</h3>' +
+          '<ul class="player-list" data-testid="out-list">' + listItems(out) + '</ul>' +
+          '<div class="card">' + hostControl + '</div>' +
+        '</section>';
+    }
+
+    function votingHtml(s) {
+      var revote = s.voting.revoteCandidateIds || [];
+      var eligible = s.players.filter(function (p) {
+        if (!p.isAlive || p.id === s.you.playerId) return false;
+        if (revote.length > 0 && revote.indexOf(p.id) === -1) return false;
+        return true;
+      });
+
+      var voteButtons = eligible.map(function (p) {
+        var chosen = s.you.votedFor === p.id;
+        return '<button type="button" class="vote-btn' + (chosen ? ' selected' : '') + '"' +
+          ' data-testid="vote-btn" data-player-id="' + esc(p.id) + '" data-action="vote"' +
+          (s.you.canVote ? '' : ' disabled') + '>' +
+          esc(p.name) + (chosen ? ' ✓ your vote' : '') +
+        '</button>';
+      }).join('');
+
+      var votedNames = s.voting.votedPlayerIds.map(function (id) { return playerName(id); });
+      var revoteNote = revote.length > 0
+        ? '<p class="muted" data-testid="revote-note">Tie! Vote again between: ' +
+            esc(revote.map(function (id) { return playerName(id); }).join(', ')) + '</p>'
+        : '';
+
+      var ownCard = '' +
+        '<div class="card your-card small ' + esc(s.you.role || '') + '" data-testid="your-card-small" data-role="' + esc(s.you.role || '') + '">' +
+          '<div class="muted">Your card</div>' +
+          '<div class="role">' + roleLabel(s.you.role) + '</div>' +
+          '<div class="word">' + esc(s.you.role === 'mrwhite' ? 'No word — you are Mr. White' : (s.you.word || '')) + '</div>' +
+        '</div>';
+
+      var votingArea;
+      if (!s.you.isAlive) {
+        votingArea = '<p class="muted" data-testid="spectator-note">You are out of the game — you can watch but cannot vote.</p>';
+      } else {
+        votingArea = '<div class="vote-grid">' +
+          (voteButtons || '<p class="muted">No eligible players to vote for.</p>') +
+        '</div>';
+      }
+
+      return '' +
+        '<section class="panel">' +
+          '<h1>Voting</h1>' +
+          revoteNote +
+          ownCard +
+          '<p class="voted-progress">' +
+            '<strong data-testid="voted-count">' + s.voting.votedPlayerIds.length + ' / ' + esc(s.voting.totalLivingPlayers) + '</strong> living players have voted.' +
+          '</p>' +
+          '<p class="muted">Voted: <span data-testid="voted-names">' + esc(votedNames.join(', ') || 'Nobody yet') + '</span></p>' +
+          votingArea +
+          '<p class="muted">You can change your vote until everyone has voted.</p>' +
+        '</section>';
+    }
+
+    function eliminationHtml(s) {
+      var elim = s.elimination || {};
+      var name = playerName(elim.playerId);
+      var hostControl = s.you.canContinue
+        ? '<button type="button" class="btn primary" data-testid="continue-btn" data-action="continue">Continue</button>'
+        : '<p class="muted">Waiting for the host to continue…</p>';
+
+      return '' +
+        '<section class="panel">' +
+          '<h1>Elimination</h1>' +
+          '<div class="card" data-testid="elimination-result" data-player-id="' + esc(elim.playerId) + '" data-role="' + esc(elim.role) + '">' +
+            '<div class="big-result">' + esc(name) + ' was voted out</div>' +
+            '<p>Their role was <strong data-testid="elimination-role">' + roleLabel(elim.role) + '</strong>.</p>' +
+          '</div>' +
+          '<div class="card">' + hostControl + '</div>' +
+        '</section>';
+    }
+
+    function guessHtml(s) {
+      var guesserId = s.guess ? s.guess.guesserId : (s.elimination ? s.elimination.playerId : '');
+      var name = playerName(guesserId);
+
+      var area;
+      if (s.you.canGuess) {
+        area = '' +
+          '<div class="card">' +
+            '<h2>Your guess</h2>' +
+            '<p class="muted">You are Mr. White. Guess the Civilians\' secret word to win.</p>' +
+            '<label>Civilian word' +
+              '<input data-testid="guess-input" placeholder="Type your guess" autocomplete="off">' +
+            '</label>' +
+            '<button type="button" class="btn primary" data-testid="guess-btn" data-action="guess">Submit guess</button>' +
+          '</div>';
+      } else {
+        area = '<div class="card"><p class="muted" data-testid="guessing-wait">Waiting for Mr. White\'s guess…</p></div>';
+      }
+
+      return '' +
+        '<section class="panel">' +
+          '<h1>Mr. White\'s guess</h1>' +
+          '<div class="card" data-testid="mrwhite-eliminated">' +
+            '<div class="big-result">' + esc(name) + ' was Mr. White</div>' +
+            '<p class="muted">Mr. White gets one chance to guess the Civilians\' word.</p>' +
+          '</div>' +
+          area +
+        '</section>';
+    }
+
+    function resultsHtml(s) {
+      var results = s.results || { entries: [] };
+      var rows = (results.entries || []).map(function (entry) {
+        var p = s.players.find(function (x) { return x.id === entry.playerId; });
+        return '<tr data-testid="result-row" data-player-id="' + esc(entry.playerId) + '" data-role="' + esc(entry.role) + '">' +
+          '<td>' + esc(p ? p.name : entry.playerId) + '</td>' +
+          '<td>' + roleLabel(entry.role) + '</td>' +
+          '<td data-testid="result-points">' + esc(entry.points) + '</td>' +
+        '</tr>';
+      }).join('');
+
+      var total = 0;
+      (results.entries || []).forEach(function (entry) { total += entry.points; });
+
+      var hostControl = s.you.canRestart
+        ? '<button type="button" class="btn primary" data-testid="restart-btn" data-action="restart">Back to lobby</button>'
+        : '<p class="muted">Waiting for the host to return to the lobby…</p>';
+
+      return '' +
+        '<section class="panel">' +
+          '<h1>Results</h1>' +
+          '<div class="card" data-testid="results-box" data-outcome="' + esc(results.outcome) + '" data-reason="' + esc(results.reason) + '">' +
+            '<div class="big-result" data-testid="result-outcome">' + esc(outcomeLabel(results.outcome)) + '</div>' +
+            '<p class="muted" data-testid="result-reason">' + esc(reasonLabel(results.reason)) + '</p>' +
+          '</div>' +
+          '<div class="word-pair">' +
+            '<div class="word-box">' +
+              '<div class="label">Civilian word</div>' +
+              '<div class="value" data-testid="civilian-word">' + esc(results.civilianWord) + '</div>' +
+            '</div>' +
+            '<div class="word-box">' +
+              '<div class="label">Undercover word</div>' +
+              '<div class="value" data-testid="undercover-word">' + esc(results.undercoverWord) + '</div>' +
+            '</div>' +
+          '</div>' +
+          '<h3>Players</h3>' +
+          '<table data-testid="results-table">' +
+            '<thead><tr><th>Player</th><th>Role</th><th>Points</th></tr></thead>' +
+            '<tbody>' + rows + '</tbody>' +
+          '</table>' +
+          '<p>Total points awarded: <strong data-testid="points-total">' + total + '</strong></p>' +
+          '<div class="card">' + hostControl + '</div>' +
+        '</section>';
+    }
+
+    // ------------------------------------------------------------------
+    // Button handlers (one delegated click listener for the whole page)
+    // ------------------------------------------------------------------
+
+    async function handleCreate() {
+      var name = byTestId('name-input').value.trim();
+      if (!name) throw new Error('Enter your name first.');
+
+      var settings = {
+        playerCount: Number(byTestId('settings-player-count').value),
+        undercoverCount: Number(byTestId('settings-undercover').value),
+        mrWhiteCount: Number(byTestId('settings-mrwhite').value),
+        category: byTestId('settings-category').value
+      };
+
+      var data = await api('POST', '/api/rooms', { name: name, settings: settings });
+      saveSession(data, name);
+      applyState(data.state);
+      await connectHub();
+    }
+
+    async function handleJoin() {
+      var name = byTestId('name-input').value.trim();
+      var code = byTestId('join-code-input').value.trim().toUpperCase();
+      if (!name) throw new Error('Enter your name first.');
+      if (!code) throw new Error('Enter a room code first.');
+
+      var data = await api('POST', '/api/rooms/' + encodeURIComponent(code) + '/join', { name: name });
+      saveSession(data, name);
+      applyState(data.state);
+      await connectHub();
+    }
+
+    async function handleSaveSettings() {
+      var settings = {
+        playerCount: Number(byTestId('settings-player-count').value),
+        undercoverCount: Number(byTestId('settings-undercover').value),
+        mrWhiteCount: Number(byTestId('settings-mrwhite').value),
+        category: byTestId('settings-category').value
+      };
+      // The endpoint expects the settings wrapped in a "settings" object.
+      await postCommand('settings', { settings: settings });
+    }
+
+    async function handleGuess() {
+      var input = byTestId('guess-input');
+      await postCommand('guess', { guess: input ? input.value : '' });
+    }
+
+    document.addEventListener('click', function (event) {
+      var button = event.target.closest('button[data-action]');
+      if (!button || button.disabled) return;
+
+      var action = button.dataset.action;
+      if (action === 'leave') {
+        leaveThisTab();
+      } else if (action === 'create') {
+        runCommand(handleCreate);
+      } else if (action === 'join') {
+        runCommand(handleJoin);
+      } else if (action === 'save-settings') {
+        runCommand(handleSaveSettings);
+      } else if (action === 'start') {
+        runCommand(function () { return postCommand('start'); });
+      } else if (action === 'card-seen') {
+        runCommand(function () { return postCommand('card-seen'); });
+      } else if (action === 'open-voting') {
+        runCommand(function () { return postCommand('open-voting'); });
+      } else if (action === 'vote') {
+        var targetId = button.dataset.playerId;
+        runCommand(function () { return postCommand('vote', { targetId: targetId }); });
+      } else if (action === 'continue') {
+        runCommand(function () { return postCommand('continue'); });
+      } else if (action === 'guess') {
+        runCommand(handleGuess);
+      } else if (action === 'restart') {
+        runCommand(function () { return postCommand('restart'); });
+      }
+    });
+
+    // ------------------------------------------------------------------
+    // Start-up
+    // ------------------------------------------------------------------
+
+    async function init() {
+      await loadCategories();
+
+      var saved = readSavedSession();
+      if (!saved) {
+        render();
+        return;
+      }
+
+      // There is a saved session for this tab. Confirm it still works by
+      // fetching the player's state with the saved token.
+      session = saved;
+      setStatus('connecting');
+      render();
+
+      try {
+        var view = await api(
+          'GET',
+          '/api/rooms/' + encodeURIComponent(saved.roomCode) + '/state',
+          undefined,
+          saved.token
+        );
+        latestVersion = -1;
+        applyState(view);
+      } catch (error) {
+        await resetToEntry('Your previous session is no longer available (' + error.message + '). Create or join a room again.');
+        return;
+      }
+
+      await connectHub();
+    }
+
+    init();
+  </script>
+</body>
+</html>

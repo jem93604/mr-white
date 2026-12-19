@@ -3,11 +3,19 @@ import { GameButton } from '../components/GameButton';
 
 interface TitleScreenProps {
   onPlay: () => void;
+  onOnline: () => void;
   onScores: () => void;
   onHistory: () => void;
+  hasOnlineSession?: boolean;
 }
 
-export function TitleScreen({ onPlay, onScores, onHistory }: TitleScreenProps) {
+export function TitleScreen({
+  onPlay,
+  onOnline,
+  onScores,
+  onHistory,
+  hasOnlineSession = false,
+}: TitleScreenProps) {
   return (
     <div className="screen title-screen">
       <header className="title-screen__hero">
@@ -24,6 +32,15 @@ export function TitleScreen({ onPlay, onScores, onHistory }: TitleScreenProps) {
       <div className="title-screen__actions">
         <GameButton variant="primary" size="lg" full onClick={onPlay} className="btn--play">
           Play
+        </GameButton>
+        <GameButton
+          variant="secondary"
+          size="lg"
+          full
+          onClick={onOnline}
+          data-testid="title-online-btn"
+        >
+          {hasOnlineSession ? 'Resume online' : 'Play online'}
         </GameButton>
         <div className="title-screen__minor">
           <GameButton variant="secondary" size="md" full onClick={onScores}>

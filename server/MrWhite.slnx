@@ -1,0 +1,14 @@
+<Solution>
+  <Folder Name="/GameCore.Tests/">
+    <Project Path="GameCore.Tests/MrWhite.GameCore.Tests.csproj" />
+  </Folder>
+  <Folder Name="/GameCore/">
+    <Project Path="GameCore/MrWhite.GameCore.csproj" />
+  </Folder>
+  <Folder Name="/Server.Tests/">
+    <Project Path="Server.Tests/MrWhite.Server.Tests.csproj" />
+  </Folder>
+  <Folder Name="/Server/">
+    <Project Path="Server/MrWhite.Server.csproj" />
+  </Folder>
+</Solution>

@@ -16,12 +16,14 @@ import { EliminationScreen } from './screens/EliminationScreen';
 import { HistoryScreen } from './screens/HistoryScreen';
 import { LeaderboardScreen } from './screens/LeaderboardScreen';
 import { LobbyScreen } from './screens/LobbyScreen';
+import { OnlineScreen } from './screens/OnlineScreen';
 import { PassScreen } from './screens/PassScreen';
 import { ResultScreen } from './screens/ResultScreen';
 import { TitleScreen } from './screens/TitleScreen';
 import { VoteScreen } from './screens/VoteScreen';
+import { hasOnlineSession as hasSavedOnlineSession } from './online/onlineStorage';
 
-type Screen = 'title' | 'lobby' | 'pass' | 'discussion' | 'vote' | 'elimination' | 'result' | 'leaderboard' | 'history';
+type Screen = 'title' | 'lobby' | 'pass' | 'discussion' | 'vote' | 'elimination' | 'result' | 'leaderboard' | 'history' | 'online';
 
 interface EliminatedPlayer {
   playerId: string;
@@ -75,23 +77,34 @@ export default function App() {
   const [sessionRoundIds, setSessionRoundIds] = useState<string[]>([]);
   const [game, setGame] = useState<GameState | null>(null);
   const [lobbyError, setLobbyError] = useState<string | null>(null);
+  const [hasOnlineSession, setHasOnlineSession] = useState(false);
+
+  const refreshOnlineSessionFlag = useCallback(async () => {
+    try {
+      setHasOnlineSession(await hasSavedOnlineSession());
+    } catch {
+      setHasOnlineSession(false);
+    }
+  }, []);
 
   /* ── Load saved data once on startup ─────────────────────────────── */
   useEffect(() => {
     let alive = true;
     (async () => {
       try {
-        const [savedPlayers, savedSettings, savedRounds, savedUsed] = await Promise.all([
+        const [savedPlayers, savedSettings, savedRounds, savedUsed, savedOnline] = await Promise.all([
           persistence.loadPlayers(),
           persistence.loadSettings(),
           persistence.loadRounds(),
           persistence.loadUsedWords(),
+          hasSavedOnlineSession().catch(() => false),
         ]);
         if (!alive) return;
         setRoster(ensureRoster(savedPlayers, savedSettings.playerCount));
         setSettings(savedSettings);
         setRounds(savedRounds);
         setUsedKeys(savedUsed);
+        setHasOnlineSession(savedOnline);
       } catch {
         /* loaders already fall back to defaults; this is belt-and-braces */
       } finally {
@@ -335,10 +348,15 @@ export default function App() {
       case 'history':
         setScreen('title');
         break;
+      case 'online':
+        // Keep the saved session; it resumes from the title button.
+        setScreen('title');
+        void refreshOnlineSessionFlag();
+        break;
       default:
         setScreen('title');
     }
-  }, [screen, game]);
+  }, [screen, game, refreshOnlineSessionFlag]);
 
   const handleHideCurrent = useCallback(() => {
     setGame((g) => (g && g.revealed ? { ...g, revealed: false } : g));
@@ -406,8 +424,19 @@ export default function App() {
     stage = (
       <TitleScreen
         onPlay={() => setScreen('lobby')}
+        onOnline={() => setScreen('online')}
         onScores={() => setScreen('leaderboard')}
         onHistory={() => setScreen('history')}
+        hasOnlineSession={hasOnlineSession}
+      />
+    );
+  } else if (screen === 'online') {
+    stage = (
+      <OnlineScreen
+        onExit={() => {
+          setScreen('title');
+          void refreshOnlineSessionFlag();
+        }}
       />
     );
   } else if (screen === 'lobby') {
@@ -533,8 +562,10 @@ export default function App() {
     stage = (
       <TitleScreen
         onPlay={() => setScreen('lobby')}
+        onOnline={() => setScreen('online')}
         onScores={() => setScreen('leaderboard')}
         onHistory={() => setScreen('history')}
+        hasOnlineSession={hasOnlineSession}
       />
     );
   }

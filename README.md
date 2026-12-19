@@ -21,6 +21,59 @@ Capacitor. No backend, no accounts, no network calls, no sound.
    role and saves the round to the leaderboard.
 
 
+## Online multiplayer (Phase 2)
+
+Online mode is wired into the React/Capacitor app: from the title screen tap **Play online**
+to create a room or join one by its 4-character code, then play lobby → deal → discussion →
+voting → elimination/results on each player's own phone. A saved session makes the title
+button read **Resume online**; tapping it revalidates the saved room and rejoins its current
+phase. The offline pass-and-play game, leaderboard and history described in this README are
+unchanged.
+
+The backend is a separate .NET 10 server under `server/` with JSON REST commands, a SignalR
+hub at `/hubs/game` that pushes personalized state (`StateMessage`), and an in-memory room
+store. See [`server/README.md`](server/README.md) and the protocol reference
+[`docs/online-protocol.md`](docs/online-protocol.md).
+
+### Run online locally
+
+```bash
+export DOTNET_ROOT="$HOME/.dotnet"; export PATH="$HOME/.dotnet:$PATH"
+dotnet run --project server/Server --urls http://localhost:5080   # terminal 1: backend
+npm run dev                                                      # terminal 2: Vite dev server
+```
+
+Open the printed Vite URL (usually `http://localhost:5173`). Vite proxies `/api` and `/hubs`
+(WebSocket) to `http://localhost:5080`, so local play is same-origin and needs no CORS setup;
+override the target with `VITE_DEV_PROXY_TARGET`. Use a separate browser profile/window (or
+device) per player — on web `@capacitor/preferences` uses `localStorage`, which is shared
+between tabs of one profile and holds the one saved session.
+
+For non-proxied production or Capacitor builds, set `VITE_ONLINE_API_URL` at build time to the
+reachable online server base URL (trimmed trailing slash; default `''` means same origin).
+Capacitor builds must point at a reachable HTTPS server, not `localhost` (on a phone that is
+the phone itself), and the WebView origins (`https://localhost`, `capacitor://localhost`, or
+your custom origin) must be allowed in the server's `AllowedOrigins`. See
+[`server/README.md`](server/README.md) and `docs/online-protocol.md` §6.
+
+Online sessions live in `@capacitor/preferences` under `mrwhite.onlineSession`
+(`{ roomCode, playerId, token, name }`) and `mrwhite.onlineName`. Online results are **not**
+saved to the local offline leaderboard/history yet.
+
+```bash
+node scripts/online-app-smoke.mjs   # E2E: 4 isolated browser contexts + real server + Vite proxy
+node scripts/online-smoke.mjs       # backend smoke: 4 tabs of the /test.html test page
+dotnet test server/MrWhite.slnx     # server unit + integration tests (89 tests)
+npm test                            # client unit tests
+```
+
+`scripts/online-app-smoke.mjs` builds the server, starts it directly on a free port, starts
+Vite with the proxy, and plays create → join → settings validation → deal/privacy → reload and
+resume → tie revote → eliminate a civilian → eliminate the Undercover → results → restart →
+leave in four isolated browser contexts (Chromium via `CHROMIUM_PATH` or `/usr/bin/chromium`).
+Real Android device/Capacitor serving and production HTTPS/CORS origin setup remain
+unverified.
+
 ## Run in the browser
 
 ```bash
@@ -65,6 +118,8 @@ available in the build environment — see "Not verified" below.
 | Screens | `src/screens/*.tsx`, flow + phone behavior in `src/App.tsx` |
 | Original SVG artwork | `src/assets/*.svg` (+ PNG previews in `src/assets/renders/`) |
 | Styles / all CSS motion | `src/styles.css` |
+| Online client (Phase 2) | `src/online/*`, `src/screens/Online*.tsx`, `src/screens/online/*` |
+| Online backend (Phase 1) | `server/` — see [`server/README.md`](server/README.md) |
 | Haptics wrappers | `src/haptics.ts` |
 
 ### Scoring
@@ -145,3 +200,6 @@ in `src/assets/renders/`.
   not on a phone.
 - **Android System WebView rendering** — screenshots come from Chromium at 390×844; WebView layout
   and CSS `@property` counter support on older Android WebViews were not tested on device.
+- **Online mode on a real Android device / Capacitor build** — verified only in Chromium through
+  the Vite dev proxy; Capacitor server URL configuration, production HTTPS and CORS origin setup
+  are documented but not tested on a device.
