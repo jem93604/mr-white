@@ -40,7 +40,7 @@ test reconnect; use "Leave / forget this tab" to drop its saved session.
 Other useful commands:
 
 ```bash
-dotnet test server/MrWhite.slnx          # all 89 unit + integration tests
+dotnet test server/MrWhite.slnx          # all 94 unit + integration tests
 node scripts/online-smoke.mjs            # Playwright smoke: 4 tabs through a real game
 node scripts/export-words.mjs            # regenerate GameCore/Data/words.json from src/data/words.ts
 ```
@@ -123,6 +123,9 @@ server/
   Server.Tests/                   xUnit + WebApplicationFactory HTTP/hub integration tests
     TestInfrastructure.cs         MrWhiteFactory, TestApi, TestJson, TestAssert helpers
     RoomApiTests.cs / GameFlowTests.cs / HubTests.cs / HardeningTests.cs / CleanupTests.cs
+    KickAndScoreboardTests.cs     session scoreboard accumulation + host kick & hub event tests
+  Dockerfile                      multi-stage .NET 10 build/runtime image (binds to PORT)
+  .dockerignore                   excludes build artifacts, tests, and docs from image context
 ```
 
 ## A guided C# tour (for someone who has never written C#)
@@ -301,9 +304,23 @@ Rules live in `GameCore` and are independent of HTTP:
 4. Run `dotnet test server/MrWhite.slnx`. If a client-visible field changes, update
    `docs/online-protocol.md` and `wwwroot/test.html` too.
 
+## Deployment (Render)
+
+The repo root [`render.yaml`](../render.yaml) defines a free Docker web service (`mr-white-server`)
+built from [`Dockerfile`](Dockerfile), with health check `/api/health`, `ASPNETCORE_ENVIRONMENT=Production`,
+and `AllowedOrigins__*` configured for Vercel and Capacitor.
+
+- `Program.cs` calls `UseForwardedHeaders()` (`XForwardedFor | XForwardedProto`, `ForwardLimit = 1`,
+  cleared `KnownIPNetworks`/`KnownProxies`) before rate limiting so limits partition by real client
+  IP behind the reverse proxy.
+- The container entrypoint honors Render's injected `PORT` env var (defaulting to `8080`).
+- Because rooms are in memory, keep the service at **1 instance** and use an external HTTP monitor
+  (e.g. UptimeRobot) on `/api/health` every 5 minutes to prevent free-tier sleep.
+
 ## Phase 1 notes / not included
 
 - Rooms are in memory only; restarting the server wipes rooms and tokens.
-- No host migration, accounts, database, timers, or online leaderboard.
-- `/test.html` is a learning/testing tool, not production UI; the Phase 2 React/Capacitor
-  client implements the flow described in `docs/online-protocol.md`.
+- No host migration, leave endpoint, accounts, database, timers, or persistent global leaderboard
+  (per-room session scores do persist across restarts via `gamesPlayed` and `players[].score`).
+- `/test.html` is a learning/testing tool, not production UI; the React/Capacitor client implements
+  the flow described in `docs/online-protocol.md`.
