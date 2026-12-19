@@ -1,0 +1,10 @@
+**/bin/
+**/obj/
+GameCore.Tests/
+Server.Tests/
+README.md
+Dockerfile
+.dockerignore
+.git/
+*.user
+*.suo

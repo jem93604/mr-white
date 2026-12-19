@@ -2,6 +2,7 @@
 // rate limiting, static files and the background room cleanup service.
 
 using System.Text.Json;
+using Microsoft.AspNetCore.HttpOverrides;
 using Microsoft.AspNetCore.RateLimiting;
 using Microsoft.Extensions.Options;
 using MrWhite.GameCore;
@@ -30,6 +31,16 @@ if (allowedOrigins.Count == 0)
 
 builder.Services.Configure<RoomCleanupOptions>(builder.Configuration.GetSection("RoomCleanup"));
 builder.Services.Configure<RateLimitsOptions>(builder.Configuration.GetSection("RateLimits"));
+
+// Trust X-Forwarded-For / X-Forwarded-Proto from the hosting platform's reverse proxy
+// so rate limiting partitions by real client IP instead of the proxy address.
+builder.Services.Configure<ForwardedHeadersOptions>(options =>
+{
+    options.ForwardedHeaders = ForwardedHeaders.XForwardedFor | ForwardedHeaders.XForwardedProto;
+    options.ForwardLimit = 1;
+    options.KnownIPNetworks.Clear();
+    options.KnownProxies.Clear();
+});
 
 // A singleton means every request and every hub connection shares the same rooms.
 builder.Services.AddSingleton<RoomManager>(_ => new RoomManager());
@@ -60,6 +71,8 @@ builder.Services.AddSingleton<IConfigureOptions<RateLimiterOptions>, RateLimiter
 WebApplication app = builder.Build();
 
 // ---- Middleware order matters ----------------------------------------------
+
+app.UseForwardedHeaders();
 
 // Last line of defence: any exception we did not expect becomes a generic JSON 500.
 app.UseExceptionHandler(errorApp =>

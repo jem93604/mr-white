@@ -1,0 +1,19 @@
+services:
+  - type: web
+    name: mr-white-server
+    runtime: docker
+    plan: free
+    region: oregon
+    dockerContext: ./server
+    dockerfilePath: ./server/Dockerfile
+    healthCheckPath: /api/health
+    autoDeploy: true
+    envVars:
+      - key: ASPNETCORE_ENVIRONMENT
+        value: Production
+      - key: AllowedOrigins__0
+        value: https://impostor-4ts5cza3r-jem93604s-projects.vercel.app
+      - key: AllowedOrigins__1
+        value: https://localhost
+      - key: AllowedOrigins__2
+        value: capacitor://localhost
