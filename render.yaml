@@ -17,3 +17,5 @@ services:
         value: https://localhost
       - key: AllowedOrigins__2
         value: capacitor://localhost
+      - key: AllowedOrigins__3
+        value: https://impostor-nine-gray.vercel.app
