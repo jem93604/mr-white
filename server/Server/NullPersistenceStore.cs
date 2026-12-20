@@ -89,4 +89,34 @@ public class NullPersistenceStore : IPersistenceStore
     {
         return Task.CompletedTask;
     }
+
+    public Task<List<ThemeDefinition>> LoadThemesAsync(CancellationToken cancellationToken = default)
+    {
+        return Task.FromResult(new List<ThemeDefinition>());
+    }
+
+    public Task UpsertThemeAsync(ThemeDefinition theme, CancellationToken cancellationToken = default)
+    {
+        return Task.CompletedTask;
+    }
+
+    public Task DeleteThemeAsync(string id, CancellationToken cancellationToken = default)
+    {
+        return Task.CompletedTask;
+    }
+
+    public Task<List<SpecialPack>> LoadSpecialPacksAsync(CancellationToken cancellationToken = default)
+    {
+        return Task.FromResult(new List<SpecialPack>());
+    }
+
+    public Task UpsertSpecialPackAsync(SpecialPack pack, CancellationToken cancellationToken = default)
+    {
+        return Task.CompletedTask;
+    }
+
+    public Task DeleteSpecialPackAsync(string id, CancellationToken cancellationToken = default)
+    {
+        return Task.CompletedTask;
+    }
 }

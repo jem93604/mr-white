@@ -8,6 +8,8 @@ interface TitleScreenProps {
   onHistory: () => void;
   onAdmin?: () => void;
   hasOnlineSession?: boolean;
+  bannerText?: string;
+  bannerEmoji?: string;
 }
 
 export function TitleScreen({
@@ -17,6 +19,8 @@ export function TitleScreen({
   onHistory,
   onAdmin,
   hasOnlineSession = false,
+  bannerText,
+  bannerEmoji,
 }: TitleScreenProps) {
   return (
     <div className="screen title-screen">
@@ -32,6 +36,12 @@ export function TitleScreen({
         </button>
       )}
       <header className="title-screen__hero">
+        {bannerText && (
+          <div className="title-screen__festival-banner" role="status">
+            {bannerEmoji && <span aria-hidden="true">{bannerEmoji}</span>}
+            <span>{bannerText}</span>
+          </div>
+        )}
         <img className="title-screen__logo" src={logo} alt="Mr. White" draggable={false} />
         <p className="title-screen__tagline">Who is the impostor?</p>
       </header>

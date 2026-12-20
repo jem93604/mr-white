@@ -31,4 +31,12 @@ public interface IPersistenceStore
     Task UpsertWordPairAsync(ManagedWordPair pair, CancellationToken cancellationToken = default);
     Task UpsertWordPairsBulkAsync(List<ManagedWordPair> pairs, CancellationToken cancellationToken = default);
     Task DeleteWordPairAsync(string id, CancellationToken cancellationToken = default);
+
+    // Phase 2: Themes & festival special packs
+    Task<List<ThemeDefinition>> LoadThemesAsync(CancellationToken cancellationToken = default);
+    Task UpsertThemeAsync(ThemeDefinition theme, CancellationToken cancellationToken = default);
+    Task DeleteThemeAsync(string id, CancellationToken cancellationToken = default);
+    Task<List<SpecialPack>> LoadSpecialPacksAsync(CancellationToken cancellationToken = default);
+    Task UpsertSpecialPackAsync(SpecialPack pack, CancellationToken cancellationToken = default);
+    Task DeleteSpecialPackAsync(string id, CancellationToken cancellationToken = default);
 }

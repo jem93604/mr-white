@@ -9,6 +9,22 @@ import {
   resetWordDefaults,
   updateWordPair,
 } from './adminApi';
+import {
+  activateTheme,
+  deleteSpecialPack,
+  deleteTheme,
+  duplicateTheme,
+  loadAdminSpecials,
+  loadAdminThemes,
+  mergeLocalSpecialSeedWords,
+  saveSpecialPack,
+  saveTheme,
+  toggleSpecialPack,
+} from './themeApi';
+import { SpecialsPanel } from './SpecialsPanel';
+import { ThemesStudioPanel } from './ThemesStudioPanel';
+import { applyThemeToDocument, resolveActiveTheme } from '../theme/themeEngine';
+import type { SaveSpecialPackInput, SaveThemeInput, SpecialPack, ThemeDefinition } from '../theme/themeTypes';
 import type {
   AdminTab,
   ManagedWordPair,
@@ -32,6 +48,8 @@ import './admin.css';
 interface AdminDashboardProps {
   onExit: () => void;
   onCatalogChanged?: (words: Array<{ category: string; a: string; b: string }>) => void;
+  onThemeChanged?: (theme: ThemeDefinition) => void;
+  onSpecialsChanged?: (specials: SpecialPack[]) => void;
 }
 
 interface ToastState {
@@ -83,9 +101,17 @@ function formatDateShort(iso: string): string {
   return new Intl.DateTimeFormat(undefined, { month: 'short', day: 'numeric' }).format(ms);
 }
 
-export function AdminDashboard({ onExit, onCatalogChanged }: AdminDashboardProps) {
+export function AdminDashboard({
+  onExit,
+  onCatalogChanged,
+  onThemeChanged,
+  onSpecialsChanged,
+}: AdminDashboardProps) {
   const [tab, setTab] = useState<AdminTab>('words');
   const [words, setWords] = useState<ManagedWordPair[]>([]);
+  const [themes, setThemes] = useState<ThemeDefinition[]>([]);
+  const [specials, setSpecials] = useState<SpecialPack[]>([]);
+  const [activeThemeId, setActiveThemeId] = useState<string | null>(null);
   const [source, setSource] = useState<SyncSource>('local');
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState<string | null>(null);
@@ -141,15 +167,28 @@ export function AdminDashboard({ onExit, onCatalogChanged }: AdminDashboardProps
     setLoadError(null);
     try {
       const loaded = await loadAdminWords();
-      setWords(loaded.data.words);
+      const hydratedWords =
+        loaded.source === 'local' ? mergeLocalSpecialSeedWords(loaded.data.words) : loaded.data.words;
+      setWords(hydratedWords);
       setSource(loaded.source);
-      notifyParent(loaded.data.words);
+      notifyParent(hydratedWords);
+
+      const [loadedThemes, loadedSpecials] = await Promise.all([
+        loadAdminThemes(loaded.source),
+        loadAdminSpecials(loaded.source, hydratedWords),
+      ]);
+      const resolved = resolveActiveTheme(loadedThemes);
+      setThemes(loadedThemes);
+      setActiveThemeId(resolved.id);
+      setSpecials(loadedSpecials);
+      onThemeChanged?.(resolved);
+      onSpecialsChanged?.(loadedSpecials.filter((s) => s.isCurrentlyLive));
     } catch (err) {
       setLoadError(err instanceof Error ? err.message : 'Could not load word catalog.');
     } finally {
       setLoading(false);
     }
-  }, [notifyParent]);
+  }, [notifyParent, onThemeChanged, onSpecialsChanged]);
 
   useEffect(() => {
     void refresh();
@@ -371,6 +410,120 @@ export function AdminDashboard({ onExit, onCatalogChanged }: AdminDashboardProps
     }
   };
 
+  const handleSaveTheme = async (input: SaveThemeInput, existingId: string | null) => {
+    setBusy(true);
+    try {
+      const next = await saveTheme(input, existingId, source, themes);
+      setThemes(next);
+      const resolved = resolveActiveTheme(next);
+      setActiveThemeId(resolved.id);
+      applyThemeToDocument(resolved);
+      onThemeChanged?.(resolved);
+      showToast({ kind: 'ok', message: existingId ? `Updated "${input.name}"` : `Created theme "${input.name}"` });
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const handleActivateTheme = async (id: string) => {
+    setBusy(true);
+    try {
+      const res = await activateTheme(id, source, themes);
+      setThemes(res.themes);
+      setActiveThemeId(res.active.id);
+      applyThemeToDocument(res.active);
+      onThemeChanged?.(res.active);
+      showToast({ kind: 'ok', message: `Theme "${res.active.name}" is now live!` });
+    } catch (err) {
+      showToast({ kind: 'error', message: err instanceof Error ? err.message : 'Could not activate theme.' });
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const handleDuplicateTheme = async (id: string) => {
+    setBusy(true);
+    try {
+      const next = await duplicateTheme(id, source, themes);
+      setThemes(next);
+      showToast({ kind: 'ok', message: 'Theme duplicated' });
+    } catch (err) {
+      showToast({ kind: 'error', message: err instanceof Error ? err.message : 'Could not clone theme.' });
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const handleDeleteTheme = async (id: string) => {
+    setBusy(true);
+    try {
+      const next = await deleteTheme(id, source, themes);
+      setThemes(next);
+      const resolved = resolveActiveTheme(next);
+      setActiveThemeId(resolved.id);
+      applyThemeToDocument(resolved);
+      onThemeChanged?.(resolved);
+      showToast({ kind: 'info', message: 'Theme deleted' });
+    } catch (err) {
+      showToast({ kind: 'error', message: err instanceof Error ? err.message : 'Could not delete theme.' });
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const handleSaveSpecialPack = async (input: SaveSpecialPackInput, existingId: string | null) => {
+    setBusy(true);
+    try {
+      const next = await saveSpecialPack(input, existingId, source, specials);
+      setSpecials(next);
+      onSpecialsChanged?.(next.filter((s) => s.isCurrentlyLive));
+      showToast({ kind: 'ok', message: existingId ? `Updated "${input.title}"` : `Created "${input.title}" pack` });
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const handleToggleSpecialPack = async (id: string) => {
+    setBusy(true);
+    try {
+      const next = await toggleSpecialPack(id, source, specials);
+      setSpecials(next);
+      onSpecialsChanged?.(next.filter((s) => s.isCurrentlyLive));
+      showToast({ kind: 'info', message: 'Special pack status updated' });
+    } catch (err) {
+      showToast({ kind: 'error', message: err instanceof Error ? err.message : 'Could not toggle special pack.' });
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const handleDeleteSpecialPack = async (id: string) => {
+    setBusy(true);
+    try {
+      const next = await deleteSpecialPack(id, source, specials);
+      setSpecials(next);
+      onSpecialsChanged?.(next.filter((s) => s.isCurrentlyLive));
+      showToast({ kind: 'info', message: 'Special pack removed' });
+    } catch (err) {
+      showToast({ kind: 'error', message: err instanceof Error ? err.message : 'Could not delete special pack.' });
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const handleAddWordToPack = async (pack: SpecialPack, a: string, b: string) => {
+    setBusy(true);
+    try {
+      const res = await addWordPair({ category: pack.category, a, b, packId: pack.id }, source, words);
+      setWords(res.items);
+      setSource(res.source);
+      notifyParent(res.items);
+      showToast({ kind: 'ok', message: `Added "${res.created.a} / ${res.created.b}" to ${pack.title}` });
+    } finally {
+      setBusy(false);
+    }
+  };
+
   const handleSort = (field: WordSortField) => {
     if (sortBy === field) {
       setSortDir((prev) => (prev === 'asc' ? 'desc' : 'asc'));
@@ -409,7 +562,7 @@ export function AdminDashboard({ onExit, onCatalogChanged }: AdminDashboardProps
           <img src={logo} alt="Mr. White" className="adm-brand__logo" draggable={false} />
           <div className="adm-brand__meta">
             <span className="adm-brand__title">Backoffice</span>
-            <span className="adm-brand__sub">Word Studio · Phase 1</span>
+            <span className="adm-brand__sub">Studio · Phase 2</span>
           </div>
         </div>
 
@@ -446,15 +599,31 @@ export function AdminDashboard({ onExit, onCatalogChanged }: AdminDashboardProps
             <span>Import &amp; Export</span>
           </button>
 
-          <div className="adm-nav__divider">Phase 2</div>
-          <div className="adm-nav__soon" aria-disabled="true">
+          <div className="adm-nav__divider">Creative Studio</div>
+          <button
+            type="button"
+            className={`adm-nav__item ${tab === 'themes' ? 'is-active' : ''}`}
+            onClick={() => setTab('themes')}
+            data-testid="nav-themes-btn"
+          >
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M12 3a9 9 0 0 0 0 18c1.1 0 2-.9 2-2 0-.5-.2-1-.5-1.3-.3-.3-.5-.8-.5-1.2 0-1.1.9-2 2-2h2.2c2.1 0 3.8-1.7 3.8-3.8C21 6.5 17 3 12 3Zm-5.5 9A1.5 1.5 0 1 1 8 10.5 1.5 1.5 0 0 1 6.5 12Zm3-4A1.5 1.5 0 1 1 11 6.5 1.5 1.5 0 0 1 9.5 8Zm5 0A1.5 1.5 0 1 1 16 6.5 1.5 1.5 0 0 1 14.5 8Zm3 4A1.5 1.5 0 1 1 19 10.5 1.5 1.5 0 0 1 17.5 12Z" />
+            </svg>
             <span>Themes Studio</span>
-            <span className="adm-pill-soon">Soon</span>
-          </div>
-          <div className="adm-nav__soon" aria-disabled="true">
-            <span>Festivals &amp; Specials</span>
-            <span className="adm-pill-soon">Soon</span>
-          </div>
+            <span className="adm-nav__count">{themes.length}</span>
+          </button>
+          <button
+            type="button"
+            className={`adm-nav__item ${tab === 'specials' ? 'is-active' : ''}`}
+            onClick={() => setTab('specials')}
+            data-testid="nav-specials-btn"
+          >
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M12 2l2.4 6.6L21 11l-6.6 2.4L12 20l-2.4-6.6L3 11l6.6-2.4L12 2Z" />
+            </svg>
+            <span>Festivals</span>
+            <span className="adm-nav__count">{specials.filter((s) => s.isCurrentlyLive).length}</span>
+          </button>
         </nav>
 
         <div className="adm-sidebar__foot">
@@ -487,6 +656,8 @@ export function AdminDashboard({ onExit, onCatalogChanged }: AdminDashboardProps
               <h1 className="adm-topbar__title">
                 {tab === 'overview' && 'Catalog Overview'}
                 {tab === 'words' && 'Word Bank'}
+                {tab === 'themes' && 'Themes Studio'}
+                {tab === 'specials' && 'Festivals & Specials'}
                 {tab === 'import' && 'Import & Export'}
               </h1>
               <p className="adm-topbar__sub">
@@ -969,11 +1140,39 @@ export function AdminDashboard({ onExit, onCatalogChanged }: AdminDashboardProps
               </section>
             </div>
           )}
+
+          {/* Themes Studio Tab */}
+          {tab === 'themes' && (
+            <ThemesStudioPanel
+              themes={themes}
+              activeThemeId={activeThemeId}
+              busy={busy}
+              onSave={handleSaveTheme}
+              onActivate={handleActivateTheme}
+              onDuplicate={handleDuplicateTheme}
+              onDelete={handleDeleteTheme}
+            />
+          )}
+
+          {/* Festivals & Special Word Packs Tab */}
+          {tab === 'specials' && (
+            <SpecialsPanel
+              specials={specials}
+              themes={themes}
+              words={words}
+              busy={busy}
+              onSavePack={handleSaveSpecialPack}
+              onTogglePack={handleToggleSpecialPack}
+              onDeletePack={handleDeleteSpecialPack}
+              onAddWordToPack={handleAddWordToPack}
+              onDeleteWord={handleDelete}
+            />
+          )}
         </main>
       </div>
 
       {/* Mobile bottom navigation */}
-      <nav className="adm-bottom-nav adm-mobile-only" aria-label="Mobile navigation">
+      <nav className="adm-bottom-nav adm-bottom-nav--5 adm-mobile-only" aria-label="Mobile navigation">
         <button
           type="button"
           className={`adm-bottom-nav__item ${tab === 'overview' ? 'is-active' : ''}`}
@@ -982,7 +1181,7 @@ export function AdminDashboard({ onExit, onCatalogChanged }: AdminDashboardProps
           <svg viewBox="0 0 24 24" aria-hidden="true">
             <path d="M4 13h6V4H4v9Zm0 7h6v-5H4v5Zm10 0h6V11h-6v9Zm0-16v5h6V4h-6Z" />
           </svg>
-          <span>Overview</span>
+          <span>Stats</span>
         </button>
         <button
           type="button"
@@ -993,6 +1192,26 @@ export function AdminDashboard({ onExit, onCatalogChanged }: AdminDashboardProps
             <path d="M4 6h16v2H4V6Zm0 5h16v2H4v-2Zm0 5h10v2H4v-2Z" />
           </svg>
           <span>Words</span>
+        </button>
+        <button
+          type="button"
+          className={`adm-bottom-nav__item ${tab === 'themes' ? 'is-active' : ''}`}
+          onClick={() => setTab('themes')}
+        >
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M12 3a9 9 0 0 0 0 18c1.1 0 2-.9 2-2 0-.5-.2-1-.5-1.3-.3-.3-.5-.8-.5-1.2 0-1.1.9-2 2-2h2.2c2.1 0 3.8-1.7 3.8-3.8C21 6.5 17 3 12 3Z" />
+          </svg>
+          <span>Themes</span>
+        </button>
+        <button
+          type="button"
+          className={`adm-bottom-nav__item ${tab === 'specials' ? 'is-active' : ''}`}
+          onClick={() => setTab('specials')}
+        >
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M12 2l2.4 6.6L21 11l-6.6 2.4L12 20l-2.4-6.6L3 11l6.6-2.4L12 2Z" />
+          </svg>
+          <span>Specials</span>
         </button>
         <button
           type="button"

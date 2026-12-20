@@ -86,7 +86,7 @@ export interface ResetDefaultsResponse {
 
 export type SyncSource = 'server-cloud' | 'server-memory' | 'local';
 
-export type AdminTab = 'overview' | 'words' | 'import';
+export type AdminTab = 'overview' | 'words' | 'themes' | 'specials' | 'import';
 
 export type WordStatusFilter = 'all' | 'active' | 'inactive' | 'custom' | 'builtin';
 

@@ -5,7 +5,11 @@ import { bgShapes, logo } from './assets';
 import { CATEGORIES, WORDS, type WordPair } from './data/words';
 import { categoriesFromWords } from './data/wordStore';
 import { loadRuntimeWordCatalog } from './admin/adminApi';
+import { loadLocalSpecials, loadLocalThemes, loadRuntimeConfig } from './admin/themeApi';
 import { AdminDashboard } from './admin/AdminDashboard';
+import { ThemeEffects } from './components/ThemeEffects';
+import { applyThemeToDocument, BUILTIN_THEMES, resolveActiveTheme } from './theme/themeEngine';
+import type { SpecialPack, ThemeDefinition } from './theme/themeTypes';
 import { saveSuccess } from './haptics';
 import { dealRound, validateSettings, type Deal } from './logic/deal';
 import { removeLatestRound } from './logic/leaderboard';
@@ -98,6 +102,8 @@ export default function App() {
   });
   const [activeWords, setActiveWords] = useState<WordPair[]>(WORDS);
   const [activeCategories, setActiveCategories] = useState<string[]>(CATEGORIES);
+  const [activeTheme, setActiveTheme] = useState<ThemeDefinition>(BUILTIN_THEMES[0]);
+  const [activeSpecials, setActiveSpecials] = useState<SpecialPack[]>([]);
   const [roster, setRoster] = useState<Player[]>(defaultRoster);
   const [settings, setSettings] = useState<Settings>({ ...DEFAULT_SETTINGS });
   const [rounds, setRounds] = useState<Round[]>([]);
@@ -152,6 +158,15 @@ export default function App() {
     setActiveCategories(categoriesFromWords(nextWords));
   }, []);
 
+  const handleThemeChanged = useCallback((nextTheme: ThemeDefinition) => {
+    setActiveTheme(nextTheme);
+    applyThemeToDocument(nextTheme);
+  }, []);
+
+  const handleSpecialsChanged = useCallback((nextSpecials: SpecialPack[]) => {
+    setActiveSpecials(nextSpecials);
+  }, []);
+
   useEffect(() => {
     const syncRoute = () => {
       if (isAdminRoute()) setScreen('admin');
@@ -179,12 +194,13 @@ export default function App() {
     let alive = true;
     (async () => {
       try {
-        const [savedPlayers, savedSettings, savedRounds, savedUsed, savedOnline, runtimeCatalog] = await Promise.all([
+        const [savedPlayers, savedSettings, savedRounds, savedUsed, savedOnline, runtimeConfig, runtimeCatalog] = await Promise.all([
           persistence.loadPlayers(),
           persistence.loadSettings(),
           persistence.loadRounds(),
           persistence.loadUsedWords(),
           hasSavedOnlineSession().catch(() => false),
+          loadRuntimeConfig().catch(() => null),
           loadRuntimeWordCatalog().catch(() => null),
         ]);
         if (!alive) return;
@@ -193,9 +209,27 @@ export default function App() {
         setRounds(savedRounds);
         setUsedKeys(savedUsed);
         setHasOnlineSession(savedOnline);
-        if (runtimeCatalog && runtimeCatalog.words.length > 0) {
-          setActiveWords(runtimeCatalog.words);
-          setActiveCategories(categoriesFromWords(runtimeCatalog.words));
+        if (runtimeConfig) {
+          setActiveTheme(runtimeConfig.activeTheme);
+          applyThemeToDocument(runtimeConfig.activeTheme);
+          setActiveSpecials(runtimeConfig.activeSpecials);
+          if (runtimeConfig.words.length > 0) {
+            setActiveWords(runtimeConfig.words);
+            setActiveCategories(categoriesFromWords(runtimeConfig.words));
+          }
+        } else {
+          const [localThemes, localSpecials] = await Promise.all([
+            loadLocalThemes().catch(() => BUILTIN_THEMES),
+            loadLocalSpecials().catch(() => []),
+          ]);
+          const resolved = resolveActiveTheme(localThemes);
+          setActiveTheme(resolved);
+          applyThemeToDocument(resolved);
+          setActiveSpecials(localSpecials.filter((s) => s.isCurrentlyLive));
+          if (runtimeCatalog && runtimeCatalog.words.length > 0) {
+            setActiveWords(runtimeCatalog.words);
+            setActiveCategories(categoriesFromWords(runtimeCatalog.words));
+          }
         }
       } catch {
         /* loaders already fall back to defaults; this is belt-and-braces */
@@ -554,6 +588,8 @@ export default function App() {
       <AdminDashboard
         onExit={exitAdmin}
         onCatalogChanged={handleCatalogChanged}
+        onThemeChanged={handleThemeChanged}
+        onSpecialsChanged={handleSpecialsChanged}
       />
     );
   }
@@ -574,6 +610,8 @@ export default function App() {
         onHistory={() => setScreen('history')}
         onAdmin={openAdmin}
         hasOnlineSession={hasOnlineSession}
+        bannerText={activeTheme.bannerText}
+        bannerEmoji={activeTheme.accentEmoji}
       />
     );
   } else if (screen === 'online') {
@@ -590,6 +628,7 @@ export default function App() {
         roster={roster}
         settings={settings}
         categories={activeCategories}
+        specials={activeSpecials}
         onChangeSettings={handleChangeSettings}
         onRename={handleRename}
         onDeal={beginRound}
@@ -715,6 +754,8 @@ export default function App() {
         onHistory={() => setScreen('history')}
         onAdmin={openAdmin}
         hasOnlineSession={hasOnlineSession}
+        bannerText={activeTheme.bannerText}
+        bannerEmoji={activeTheme.accentEmoji}
       />
     );
   }
@@ -724,6 +765,7 @@ export default function App() {
   return (
     <div className="app">
       <div className="bg-layer" aria-hidden="true" style={{ backgroundImage: `url(${bgShapes})` }} />
+      <ThemeEffects style={activeTheme.particleStyle} />
       <div className="app__stage" key={stageKey}>
         {stage}
       </div>

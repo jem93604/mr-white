@@ -770,6 +770,198 @@ public class SupabasePersistenceStore : IPersistenceStore
         };
     }
 
+    // ---- Phase 2: Themes & festival special packs --------------------------
+
+    public async Task<List<ThemeDefinition>> LoadThemesAsync(CancellationToken cancellationToken = default)
+    {
+        string url = _options.NormalizedUrl + "/rest/v1/themes?select=id,name,slug,description,mode,tokens_json,particle_style,banner_text,accent_emoji,is_builtin,is_active,priority,starts_at,ends_at,created_at,updated_at&order=priority.desc&limit=200";
+        using HttpRequestMessage request = CreateRestRequest(HttpMethod.Get, url);
+        using HttpResponseMessage response = await SendAsync(request, cancellationToken);
+        string text = await response.Content.ReadAsStringAsync(cancellationToken);
+
+        if (!response.IsSuccessStatusCode)
+        {
+            _logger.LogWarning("Supabase themes read failed: {Status} {Body}", (int)response.StatusCode, Truncate(text));
+            throw new GameException(502, "Could not load themes from Supabase.");
+        }
+
+        List<ThemeRow> rows = Deserialize<List<ThemeRow>>(text) ?? new List<ThemeRow>();
+        return rows.Select(ToThemeDefinition).ToList();
+    }
+
+    public async Task UpsertThemeAsync(ThemeDefinition theme, CancellationToken cancellationToken = default)
+    {
+        string url = _options.NormalizedUrl + "/rest/v1/themes?on_conflict=id";
+        ThemeRow row = ToThemeRow(theme);
+        using HttpRequestMessage request = CreateRestRequest(HttpMethod.Post, url, new[] { row });
+        request.Headers.TryAddWithoutValidation("Prefer", "resolution=merge-duplicates,return=minimal");
+        using HttpResponseMessage response = await SendAsync(request, cancellationToken);
+        if (!response.IsSuccessStatusCode)
+        {
+            string text = await response.Content.ReadAsStringAsync(cancellationToken);
+            _logger.LogWarning("Supabase theme upsert failed: {Status} {Body}", (int)response.StatusCode, Truncate(text));
+            throw new GameException(502, "Could not save theme to Supabase.");
+        }
+    }
+
+    public async Task DeleteThemeAsync(string id, CancellationToken cancellationToken = default)
+    {
+        string url = _options.NormalizedUrl + "/rest/v1/themes?id=eq." + Uri.EscapeDataString(id);
+        using HttpRequestMessage request = CreateRestRequest(HttpMethod.Delete, url);
+        request.Headers.TryAddWithoutValidation("Prefer", "return=minimal");
+        using HttpResponseMessage response = await SendAsync(request, cancellationToken);
+        if (!response.IsSuccessStatusCode)
+        {
+            string text = await response.Content.ReadAsStringAsync(cancellationToken);
+            _logger.LogWarning("Supabase theme delete failed: {Status} {Body}", (int)response.StatusCode, Truncate(text));
+            throw new GameException(502, "Could not delete theme from Supabase.");
+        }
+    }
+
+    public async Task<List<SpecialPack>> LoadSpecialPacksAsync(CancellationToken cancellationToken = default)
+    {
+        string url = _options.NormalizedUrl + "/rest/v1/special_packs?select=id,title,slug,category,badge_label,description,emoji,accent_color,theme_id,is_builtin,is_active,is_featured,starts_at,ends_at,created_at,updated_at&order=is_featured.desc&limit=200";
+        using HttpRequestMessage request = CreateRestRequest(HttpMethod.Get, url);
+        using HttpResponseMessage response = await SendAsync(request, cancellationToken);
+        string text = await response.Content.ReadAsStringAsync(cancellationToken);
+
+        if (!response.IsSuccessStatusCode)
+        {
+            _logger.LogWarning("Supabase special packs read failed: {Status} {Body}", (int)response.StatusCode, Truncate(text));
+            throw new GameException(502, "Could not load special packs from Supabase.");
+        }
+
+        List<SpecialPackRow> rows = Deserialize<List<SpecialPackRow>>(text) ?? new List<SpecialPackRow>();
+        return rows.Select(ToSpecialPack).ToList();
+    }
+
+    public async Task UpsertSpecialPackAsync(SpecialPack pack, CancellationToken cancellationToken = default)
+    {
+        string url = _options.NormalizedUrl + "/rest/v1/special_packs?on_conflict=id";
+        SpecialPackRow row = ToSpecialPackRow(pack);
+        using HttpRequestMessage request = CreateRestRequest(HttpMethod.Post, url, new[] { row });
+        request.Headers.TryAddWithoutValidation("Prefer", "resolution=merge-duplicates,return=minimal");
+        using HttpResponseMessage response = await SendAsync(request, cancellationToken);
+        if (!response.IsSuccessStatusCode)
+        {
+            string text = await response.Content.ReadAsStringAsync(cancellationToken);
+            _logger.LogWarning("Supabase special pack upsert failed: {Status} {Body}", (int)response.StatusCode, Truncate(text));
+            throw new GameException(502, "Could not save special pack to Supabase.");
+        }
+    }
+
+    public async Task DeleteSpecialPackAsync(string id, CancellationToken cancellationToken = default)
+    {
+        string url = _options.NormalizedUrl + "/rest/v1/special_packs?id=eq." + Uri.EscapeDataString(id);
+        using HttpRequestMessage request = CreateRestRequest(HttpMethod.Delete, url);
+        request.Headers.TryAddWithoutValidation("Prefer", "return=minimal");
+        using HttpResponseMessage response = await SendAsync(request, cancellationToken);
+        if (!response.IsSuccessStatusCode)
+        {
+            string text = await response.Content.ReadAsStringAsync(cancellationToken);
+            _logger.LogWarning("Supabase special pack delete failed: {Status} {Body}", (int)response.StatusCode, Truncate(text));
+            throw new GameException(502, "Could not delete special pack from Supabase.");
+        }
+    }
+
+    private static ThemeDefinition ToThemeDefinition(ThemeRow row)
+    {
+        ThemeTokens tokens = new ThemeTokens();
+        if (row.TokensJson.ValueKind == JsonValueKind.Object)
+        {
+            ThemeTokens? parsed = JsonSerializer.Deserialize<ThemeTokens>(row.TokensJson.GetRawText(), SnapshotJson);
+            if (parsed != null) tokens = parsed;
+        }
+        return new ThemeDefinition
+        {
+            Id = row.Id,
+            Name = row.Name,
+            Slug = row.Slug,
+            Description = row.Description,
+            Mode = row.Mode,
+            Tokens = tokens,
+            ParticleStyle = row.ParticleStyle,
+            BannerText = row.BannerText,
+            AccentEmoji = row.AccentEmoji,
+            IsBuiltin = row.IsBuiltin,
+            IsActive = row.IsActive,
+            Priority = row.Priority,
+            StartsAt = row.StartsAt,
+            EndsAt = row.EndsAt,
+            CreatedAt = row.CreatedAt,
+            UpdatedAt = row.UpdatedAt,
+        };
+    }
+
+    private static ThemeRow ToThemeRow(ThemeDefinition theme)
+    {
+        return new ThemeRow
+        {
+            Id = theme.Id,
+            Name = theme.Name,
+            Slug = theme.Slug,
+            Description = theme.Description,
+            Mode = theme.Mode,
+            TokensJson = JsonSerializer.SerializeToElement(theme.Tokens, SnapshotJson),
+            ParticleStyle = theme.ParticleStyle,
+            BannerText = theme.BannerText,
+            AccentEmoji = theme.AccentEmoji,
+            IsBuiltin = theme.IsBuiltin,
+            IsActive = theme.IsActive,
+            Priority = theme.Priority,
+            StartsAt = theme.StartsAt,
+            EndsAt = theme.EndsAt,
+            CreatedAt = theme.CreatedAt,
+            UpdatedAt = theme.UpdatedAt,
+        };
+    }
+
+    private static SpecialPack ToSpecialPack(SpecialPackRow row)
+    {
+        return new SpecialPack
+        {
+            Id = row.Id,
+            Title = row.Title,
+            Slug = row.Slug,
+            Category = row.Category,
+            BadgeLabel = row.BadgeLabel,
+            Description = row.Description,
+            Emoji = row.Emoji,
+            AccentColor = row.AccentColor,
+            ThemeId = row.ThemeId,
+            IsBuiltin = row.IsBuiltin,
+            IsActive = row.IsActive,
+            IsFeatured = row.IsFeatured,
+            StartsAt = row.StartsAt,
+            EndsAt = row.EndsAt,
+            CreatedAt = row.CreatedAt,
+            UpdatedAt = row.UpdatedAt,
+        };
+    }
+
+    private static SpecialPackRow ToSpecialPackRow(SpecialPack pack)
+    {
+        return new SpecialPackRow
+        {
+            Id = pack.Id,
+            Title = pack.Title,
+            Slug = pack.Slug,
+            Category = pack.Category,
+            BadgeLabel = pack.BadgeLabel,
+            Description = pack.Description,
+            Emoji = pack.Emoji,
+            AccentColor = pack.AccentColor,
+            ThemeId = pack.ThemeId,
+            IsBuiltin = pack.IsBuiltin,
+            IsActive = pack.IsActive,
+            IsFeatured = pack.IsFeatured,
+            StartsAt = pack.StartsAt,
+            EndsAt = pack.EndsAt,
+            CreatedAt = pack.CreatedAt,
+            UpdatedAt = pack.UpdatedAt,
+        };
+    }
+
     // ---- PostgREST / GoTrue wire models ------------------------------------
 
     private class GoTrueSessionPayload
@@ -876,6 +1068,46 @@ public class SupabasePersistenceStore : IPersistenceStore
         public bool IsBuiltin { get; set; }
         public bool IsActive { get; set; } = true;
         public string? PackId { get; set; }
+        public DateTimeOffset CreatedAt { get; set; }
+        public DateTimeOffset UpdatedAt { get; set; }
+    }
+
+    private class ThemeRow
+    {
+        public string Id { get; set; } = string.Empty;
+        public string Name { get; set; } = string.Empty;
+        public string Slug { get; set; } = string.Empty;
+        public string Description { get; set; } = string.Empty;
+        public string Mode { get; set; } = "standard";
+        public JsonElement TokensJson { get; set; }
+        public string ParticleStyle { get; set; } = "none";
+        public string BannerText { get; set; } = string.Empty;
+        public string AccentEmoji { get; set; } = string.Empty;
+        public bool IsBuiltin { get; set; }
+        public bool IsActive { get; set; }
+        public int Priority { get; set; }
+        public DateTimeOffset? StartsAt { get; set; }
+        public DateTimeOffset? EndsAt { get; set; }
+        public DateTimeOffset CreatedAt { get; set; }
+        public DateTimeOffset UpdatedAt { get; set; }
+    }
+
+    private class SpecialPackRow
+    {
+        public string Id { get; set; } = string.Empty;
+        public string Title { get; set; } = string.Empty;
+        public string Slug { get; set; } = string.Empty;
+        public string Category { get; set; } = string.Empty;
+        public string BadgeLabel { get; set; } = "Special";
+        public string Description { get; set; } = string.Empty;
+        public string Emoji { get; set; } = string.Empty;
+        public string AccentColor { get; set; } = "#ffc93c";
+        public string? ThemeId { get; set; }
+        public bool IsBuiltin { get; set; }
+        public bool IsActive { get; set; } = true;
+        public bool IsFeatured { get; set; }
+        public DateTimeOffset? StartsAt { get; set; }
+        public DateTimeOffset? EndsAt { get; set; }
         public DateTimeOffset CreatedAt { get; set; }
         public DateTimeOffset UpdatedAt { get; set; }
     }

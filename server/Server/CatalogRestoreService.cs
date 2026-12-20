@@ -6,13 +6,16 @@ namespace MrWhite.Server;
 public class CatalogRestoreService : IHostedService
 {
     private readonly WordCatalogService _wordCatalog;
+    private readonly ThemeAndSpecialsService _themes;
     private readonly ILogger<CatalogRestoreService> _logger;
 
     public CatalogRestoreService(
         WordCatalogService wordCatalog,
+        ThemeAndSpecialsService themes,
         ILogger<CatalogRestoreService> logger)
     {
         _wordCatalog = wordCatalog;
+        _themes = themes;
         _logger = logger;
     }
 
@@ -36,6 +39,16 @@ public class CatalogRestoreService : IHostedService
         catch (Exception ex)
         {
             _logger.LogWarning(ex, "Failed to hydrate word catalog from persistence; continuing with built-in words.");
+        }
+
+        try
+        {
+            await _themes.HydrateFromStoreAsync(cancellationToken);
+            _logger.LogInformation("Loaded themes and festival specials from persistence.");
+        }
+        catch (Exception ex)
+        {
+            _logger.LogWarning(ex, "Failed to hydrate themes/specials from persistence; continuing with defaults.");
         }
     }
 

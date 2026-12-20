@@ -55,6 +55,7 @@ builder.Services.Configure<ForwardedHeadersOptions>(options =>
 
 // A singleton means every request and every hub connection shares the same rooms.
 builder.Services.AddSingleton<WordCatalogService>();
+builder.Services.AddSingleton<ThemeAndSpecialsService>();
 builder.Services.AddSingleton<RoomManager>(sp => new RoomManager(null, sp.GetRequiredService<WordCatalogService>()));
 builder.Services.AddSingleton<StatePublisher>();
 builder.Services.AddSingleton<RoomPersistenceHelper>();
@@ -175,6 +176,86 @@ app.MapDelete("/api/admin/words/{id}", async (string id, bool? hard, WordCatalog
 {
     DeleteWordResponse result = await catalog.DeleteWordAsync(id, hard ?? false, ct);
     return Results.Ok(result);
+}).RequireRateLimiting("command");
+
+// ---- Phase 2: Public runtime config (active theme + specials + words) ------
+
+app.MapGet("/api/catalog/runtime", (ThemeAndSpecialsService themes) => Results.Ok(themes.GetRuntimeConfig()))
+    .RequireRateLimiting("command");
+
+// ---- Phase 2: Admin Themes Studio (open access for now) --------------------
+
+app.MapGet("/api/admin/themes", (ThemeAndSpecialsService themes) => Results.Ok(themes.GetAdminThemes()))
+    .RequireRateLimiting("command");
+
+app.MapPost("/api/admin/themes", async (SaveThemeRequest? body, ThemeAndSpecialsService themes, CancellationToken ct) =>
+{
+    if (body == null) throw new GameException(400, "Missing theme payload.");
+    ThemeDefinition created = await themes.CreateThemeAsync(body, ct);
+    return Results.Created("/api/admin/themes/" + created.Id, created);
+}).RequireRateLimiting("command");
+
+app.MapPut("/api/admin/themes/{id}", async (string id, SaveThemeRequest? body, ThemeAndSpecialsService themes, CancellationToken ct) =>
+{
+    if (body == null) throw new GameException(400, "Missing theme update payload.");
+    ThemeDefinition updated = await themes.UpdateThemeAsync(id, body, ct);
+    return Results.Ok(updated);
+}).RequireRateLimiting("command");
+
+app.MapPost("/api/admin/themes/{id}/activate", async (string id, ThemeAndSpecialsService themes, CancellationToken ct) =>
+{
+    ThemeDefinition activated = await themes.ActivateThemeAsync(id, ct);
+    return Results.Ok(activated);
+}).RequireRateLimiting("command");
+
+app.MapPost("/api/admin/themes/{id}/duplicate", async (string id, ThemeAndSpecialsService themes, CancellationToken ct) =>
+{
+    ThemeDefinition copy = await themes.DuplicateThemeAsync(id, ct);
+    return Results.Created("/api/admin/themes/" + copy.Id, copy);
+}).RequireRateLimiting("command");
+
+app.MapDelete("/api/admin/themes/{id}", async (string id, ThemeAndSpecialsService themes, CancellationToken ct) =>
+{
+    await themes.DeleteThemeAsync(id, ct);
+    return Results.Ok(new OkResponse());
+}).RequireRateLimiting("command");
+
+// ---- Phase 2: Admin Festivals & Special Word Packs -------------------------
+
+app.MapGet("/api/admin/specials", (ThemeAndSpecialsService themes) => Results.Ok(themes.GetAdminSpecials()))
+    .RequireRateLimiting("command");
+
+app.MapPost("/api/admin/specials", async (SaveSpecialPackRequest? body, ThemeAndSpecialsService themes, CancellationToken ct) =>
+{
+    if (body == null) throw new GameException(400, "Missing special pack payload.");
+    SpecialPackView created = await themes.CreateSpecialPackAsync(body, ct);
+    return Results.Created("/api/admin/specials/" + created.Id, created);
+}).RequireRateLimiting("command");
+
+app.MapPut("/api/admin/specials/{id}", async (string id, SaveSpecialPackRequest? body, ThemeAndSpecialsService themes, CancellationToken ct) =>
+{
+    if (body == null) throw new GameException(400, "Missing special pack update payload.");
+    SpecialPackView updated = await themes.UpdateSpecialPackAsync(id, body, ct);
+    return Results.Ok(updated);
+}).RequireRateLimiting("command");
+
+app.MapPost("/api/admin/specials/{id}/toggle", async (string id, ThemeAndSpecialsService themes, CancellationToken ct) =>
+{
+    SpecialPackView updated = await themes.ToggleSpecialPackAsync(id, ct);
+    return Results.Ok(updated);
+}).RequireRateLimiting("command");
+
+app.MapDelete("/api/admin/specials/{id}", async (string id, ThemeAndSpecialsService themes, CancellationToken ct) =>
+{
+    await themes.DeleteSpecialPackAsync(id, ct);
+    return Results.Ok(new OkResponse());
+}).RequireRateLimiting("command");
+
+app.MapPost("/api/admin/specials/{id}/words", async (string id, AddSpecialWordRequest? body, ThemeAndSpecialsService themes, CancellationToken ct) =>
+{
+    if (body == null) throw new GameException(400, "Missing word pair payload.");
+    ManagedWordPair created = await themes.AddWordToSpecialAsync(id, body, ct);
+    return Results.Created("/api/admin/words/" + created.Id, created);
 }).RequireRateLimiting("command");
 
 // ---- Auth & profile endpoints (Supabase GoTrue + profiles) -----------------

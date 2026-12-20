@@ -507,6 +507,87 @@ input {
   color: var(--cream);
 }
 
+.title-screen__festival-banner {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 14px;
+  margin-top: 34px;
+  margin-bottom: 4px;
+  border-radius: 999px;
+  border: 2px solid var(--yellow);
+  background: var(--panel-2);
+  color: var(--cream);
+  font-family: var(--font-head);
+  font-size: 13px;
+  font-weight: 700;
+  box-shadow: 0 3px 0 var(--shadow-ink);
+}
+
+.chip--special:not(.is-selected) {
+  border-color: var(--yellow);
+  color: var(--cream);
+}
+
+/* ── Ambient Theme Effects (Festival Particles) ─────────────────────── */
+.theme-fx {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  overflow: hidden;
+}
+
+.theme-fx__particle {
+  position: absolute;
+  top: -12%;
+  opacity: 0.42;
+  color: var(--yellow);
+  animation: theme-fx-fall linear infinite;
+}
+
+.theme-fx--snow .theme-fx__particle {
+  color: var(--cream);
+}
+
+.theme-fx--hearts .theme-fx__particle {
+  color: var(--coral);
+}
+
+.theme-fx--petals .theme-fx__particle {
+  color: var(--yellow);
+}
+
+.theme-fx--lanterns .theme-fx__particle {
+  opacity: 0.34;
+  animation-name: theme-fx-rise;
+  top: 105%;
+}
+
+@keyframes theme-fx-fall {
+  0% {
+    transform: translate3d(0, 0, 0) rotate(0deg);
+  }
+  100% {
+    transform: translate3d(18px, 120dvh, 0) rotate(360deg);
+  }
+}
+
+@keyframes theme-fx-rise {
+  0% {
+    transform: translate3d(0, 0, 0);
+  }
+  100% {
+    transform: translate3d(-12px, -125dvh, 0);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .theme-fx {
+    display: none;
+  }
+}
+
 .title-screen__hero {
   display: flex;
   flex-direction: column;

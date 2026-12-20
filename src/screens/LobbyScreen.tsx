@@ -5,6 +5,7 @@ import { validateSettings } from '../logic/deal';
 import { clamp } from '../logic/format';
 import type { RenameResult } from '../logic/players';
 import type { Player, Settings } from '../logic/types';
+import type { SpecialPack } from '../theme/themeTypes';
 import { Avatar } from '../components/Avatar';
 import { GameButton } from '../components/GameButton';
 import { useShake } from '../hooks/useShake';
@@ -13,6 +14,7 @@ interface LobbyScreenProps {
   roster: Player[];
   settings: Settings;
   categories?: string[];
+  specials?: SpecialPack[];
   onChangeSettings: (next: Settings) => void;
   onRename: (playerId: string, name: string) => RenameResult;
   onDeal: () => void;
@@ -40,6 +42,7 @@ export function LobbyScreen({
   roster,
   settings,
   categories = CATEGORIES,
+  specials = [],
   onChangeSettings,
   onRename,
   onDeal,
@@ -240,14 +243,16 @@ export function LobbyScreen({
         <div className="chip-wrap" role="group" aria-label="Word category">
           {[ALL_CATEGORY, ...categories].map((category) => {
             const selected = settings.category === category;
+            const special = specials.find((s) => s.category.toLowerCase() === category.toLowerCase());
             return (
               <button
                 key={category}
                 type="button"
-                className={`chip ${selected ? 'is-selected' : ''}`}
+                className={`chip ${selected ? 'is-selected' : ''} ${special ? 'chip--special' : ''}`}
                 aria-pressed={selected}
                 onClick={() => onChangeSettings({ ...settings, category })}
               >
+                {special?.emoji ? <span aria-hidden="true">{special.emoji} </span> : null}
                 {category}
               </button>
             );

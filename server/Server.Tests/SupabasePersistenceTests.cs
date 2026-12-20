@@ -529,5 +529,42 @@ public class SupabasePersistenceTests
             WordPairs.Remove(id);
             return Task.CompletedTask;
         }
+
+        public Dictionary<string, ThemeDefinition> Themes { get; } = new Dictionary<string, ThemeDefinition>(StringComparer.OrdinalIgnoreCase);
+        public Dictionary<string, SpecialPack> Specials { get; } = new Dictionary<string, SpecialPack>(StringComparer.OrdinalIgnoreCase);
+
+        public Task<List<ThemeDefinition>> LoadThemesAsync(CancellationToken cancellationToken = default)
+        {
+            return Task.FromResult(Themes.Values.Select(t => t.Clone()).ToList());
+        }
+
+        public Task UpsertThemeAsync(ThemeDefinition theme, CancellationToken cancellationToken = default)
+        {
+            Themes[theme.Id] = theme.Clone();
+            return Task.CompletedTask;
+        }
+
+        public Task DeleteThemeAsync(string id, CancellationToken cancellationToken = default)
+        {
+            Themes.Remove(id);
+            return Task.CompletedTask;
+        }
+
+        public Task<List<SpecialPack>> LoadSpecialPacksAsync(CancellationToken cancellationToken = default)
+        {
+            return Task.FromResult(Specials.Values.Select(s => s.Clone()).ToList());
+        }
+
+        public Task UpsertSpecialPackAsync(SpecialPack pack, CancellationToken cancellationToken = default)
+        {
+            Specials[pack.Id] = pack.Clone();
+            return Task.CompletedTask;
+        }
+
+        public Task DeleteSpecialPackAsync(string id, CancellationToken cancellationToken = default)
+        {
+            Specials.Remove(id);
+            return Task.CompletedTask;
+        }
     }
 }

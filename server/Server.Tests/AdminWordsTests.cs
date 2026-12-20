@@ -19,10 +19,10 @@ public class AdminWordsTests
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
         Assert.NotNull(body);
         JsonArray words = body!["words"]!.AsArray();
-        Assert.Equal(Words.All.Count, words.Count);
-        Assert.Equal(Words.All.Count, body["stats"]!["activePairs"]!.GetValue<int>());
-        Assert.Equal(0, body["stats"]!["customPairs"]!.GetValue<int>());
-        Assert.Equal(Words.Categories.Count, body["stats"]!["categoriesCount"]!.GetValue<int>());
+        Assert.Equal(Words.All.Count, body["stats"]!["builtinPairs"]!.GetValue<int>());
+        Assert.Equal(words.Count, body["stats"]!["activePairs"]!.GetValue<int>());
+        Assert.True(body["stats"]!["customPairs"]!.GetValue<int>() >= 16); // seeded festival packs
+        Assert.True(body["stats"]!["categoriesCount"]!.GetValue<int>() >= Words.Categories.Count);
     }
 
     [Fact]
@@ -100,6 +100,9 @@ public class AdminWordsTests
         using MrWhiteFactory factory = new MrWhiteFactory();
         TestApi api = new TestApi(factory.CreateClient());
 
+        (_, JsonNode? initialPub) = await api.SendAsync(HttpMethod.Get, "/api/catalog/words");
+        int initialActive = initialPub!["words"]!.AsArray().Count;
+
         (_, JsonNode? list) = await api.SendAsync(HttpMethod.Get, "/api/admin/words?search=coffee");
         string coffeeId = list!["words"]![0]!["id"]!.GetValue<string>();
 
@@ -110,13 +113,13 @@ public class AdminWordsTests
 
         // Public catalog excludes deactivated built-in word.
         (_, JsonNode? pubBody) = await api.SendAsync(HttpMethod.Get, "/api/catalog/words");
-        Assert.Equal(Words.All.Count - 1, pubBody!["words"]!.AsArray().Count);
+        Assert.Equal(initialActive - 1, pubBody!["words"]!.AsArray().Count);
 
         // Reset defaults brings it right back.
         (HttpResponseMessage resetRes, JsonNode? resetBody) = await api.SendAsync(HttpMethod.Post, "/api/admin/words/reset-defaults");
         Assert.Equal(HttpStatusCode.OK, resetRes.StatusCode);
         Assert.Equal(1, resetBody!["restoredCount"]!.GetValue<int>());
-        Assert.Equal(Words.All.Count, resetBody["stats"]!["activePairs"]!.GetValue<int>());
+        Assert.Equal(initialActive, resetBody["stats"]!["activePairs"]!.GetValue<int>());
     }
 
     [Fact]
