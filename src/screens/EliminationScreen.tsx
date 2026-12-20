@@ -1,3 +1,4 @@
+import { useState, type FormEvent } from 'react';
 import { civilianCaught, mascotCaught, undercoverCaught } from '../assets';
 import { Avatar } from '../components/Avatar';
 import { GameButton } from '../components/GameButton';
@@ -11,9 +12,11 @@ interface EliminationScreenProps {
   role: Role;
   /** Players still in the game after this elimination. */
   remaining: number;
+  /** True after Mr. White submitted an incorrect secret guess for this reveal. */
+  guessMissed: boolean;
   onContinue: () => void;
-  onGuessCorrect: () => void;
-  onGuessWrong: () => void;
+  /** Checks Mr. White's secret guess; returns true if correct. */
+  onSubmitGuess: (guess: string) => boolean;
   onBack: () => void;
 }
 
@@ -28,19 +31,32 @@ export function EliminationScreen({
   rosterIndex,
   role,
   remaining,
+  guessMissed,
   onContinue,
-  onGuessCorrect,
-  onGuessWrong,
+  onSubmitGuess,
   onBack,
 }: EliminationScreenProps) {
   const isMrWhite = role === 'mrwhite';
+  const [typingGuess, setTypingGuess] = useState(false);
+  const [guess, setGuess] = useState('');
+
+  const submitGuess = (event: FormEvent) => {
+    event.preventDefault();
+    const trimmed = guess.trim();
+    if (!trimmed) return;
+    setGuess('');
+    setTypingGuess(false);
+    onSubmitGuess(trimmed);
+  };
 
   return (
     <div className="screen elimination-screen">
       <header className="topbar">
-        <button type="button" className="back-chip" onClick={onBack} aria-label="Back to the vote">
-          <span aria-hidden="true">‹</span>
-        </button>
+        {!guessMissed && (
+          <button type="button" className="back-chip" onClick={onBack} aria-label="Back to the vote">
+            <span aria-hidden="true">‹</span>
+          </button>
+        )}
         <div className="topbar__titles">
           <span className="kicker">Vote result</span>
           <h1 className="topbar__title">Card revealed</h1>
@@ -78,27 +94,69 @@ export function EliminationScreen({
 
       <div className="elim-actions">
         {isMrWhite ? (
-          <>
-            <div className="guess-panel guess-panel--with-mascot">
-              <img
-                className="mascot-mood mascot-mood--caught guess-panel__mascot"
-                src={mascotCaught}
-                alt="Mr. White sweating nervously after being caught"
-                draggable={false}
-              />
-              <div className="guess-panel__copy">
-                <span className="rule-card__tag">One last guess</span>
-                <p className="guess-panel__title">Mr. White says the Civilians&rsquo; word out loud.</p>
-                <p className="guess-panel__body">Did they get it right?</p>
+          guessMissed ? (
+            <>
+              <div className="guess-panel guess-panel--with-mascot">
+                <img
+                  className="mascot-mood mascot-mood--caught guess-panel__mascot"
+                  src={mascotCaught}
+                  alt="Mr. White sweating nervously after guessing wrong"
+                  draggable={false}
+                />
+                <div className="guess-panel__copy">
+                  <span className="rule-card__tag">Not quite</span>
+                  <p className="guess-panel__title">Wrong guess</p>
+                  <p className="guess-panel__body">The guess was kept secret. Pass the phone back.</p>
+                </div>
               </div>
-            </div>
-            <GameButton variant="white" size="lg" full onClick={onGuessCorrect}>
-              Correct guess — Mr. White wins
-            </GameButton>
-            <GameButton variant="secondary" size="lg" full onClick={onGuessWrong}>
-              Wrong guess — keep playing
-            </GameButton>
-          </>
+              <GameButton variant="primary" size="lg" full onClick={onContinue}>
+                Continue
+              </GameButton>
+            </>
+          ) : typingGuess ? (
+            <form className="guess-panel guess-form" onSubmit={submitGuess}>
+              <span className="rule-card__tag">Secret guess</span>
+              <p className="guess-panel__title">What&rsquo;s the Civilians&rsquo; word?</p>
+              <p className="guess-panel__body">Keep the screen hidden. Others won&rsquo;t see what you type.</p>
+              <input
+                className="text-input"
+                type="text"
+                value={guess}
+                onChange={(event) => setGuess(event.target.value)}
+                maxLength={40}
+                autoComplete="off"
+                autoCapitalize="none"
+                autoCorrect="off"
+                spellCheck={false}
+                enterKeyHint="send"
+                autoFocus
+                placeholder="Type your guess"
+                aria-label="Secret guess for the Civilians' word"
+              />
+              <GameButton variant="white" size="lg" full type="submit" disabled={!guess.trim()}>
+                Submit guess
+              </GameButton>
+            </form>
+          ) : (
+            <>
+              <div className="guess-panel guess-panel--with-mascot">
+                <img
+                  className="mascot-mood mascot-mood--caught guess-panel__mascot"
+                  src={mascotCaught}
+                  alt="Mr. White sweating nervously after being caught"
+                  draggable={false}
+                />
+                <div className="guess-panel__copy">
+                  <span className="rule-card__tag">Secret guess</span>
+                  <p className="guess-panel__title">Pass the phone to {player.name}</p>
+                  <p className="guess-panel__body">They get one private typed guess at the Civilians&rsquo; word.</p>
+                </div>
+              </div>
+              <GameButton variant="white" size="lg" full onClick={() => setTypingGuess(true)}>
+                Enter secret guess
+              </GameButton>
+            </>
+          )
         ) : (
           <GameButton variant="primary" size="lg" full onClick={onContinue}>
             Continue

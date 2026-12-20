@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { Deal } from './deal';
 import type { Role } from './types';
-import { activeStarter, checkWin, guessWin, survivors, winEntries } from './voting';
+import { activeStarter, checkWin, guessWin, isCorrectGuess, survivors, winEntries } from './voting';
 
 /** Build a deal whose roles are given in player-id order. */
 function makeDeal(roles: Role[]): Deal {
@@ -108,6 +108,22 @@ describe('guessWin', () => {
     const deal = makeDeal(['civilian', 'civilian', 'civilian', 'civilian', 'mrwhite', 'mrwhite']);
     const win = guessWin(deal, 'p5', ['p5']);
     expect(pointsOf(winEntries(deal, win))).toMatchObject({ p5: 6, p6: 6 });
+  });
+});
+
+describe('isCorrectGuess', () => {
+  it('matches the Civilian word ignoring case and surrounding spaces', () => {
+    const deal = makeDeal(['civilian', 'civilian', 'undercover', 'mrwhite']);
+    expect(isCorrectGuess(deal, 'apple')).toBe(true);
+    expect(isCorrectGuess(deal, '  ApPlE  ')).toBe(true);
+  });
+
+  it('rejects wrong words, the Undercover word, and blank guesses', () => {
+    const deal = makeDeal(['civilian', 'civilian', 'undercover', 'mrwhite']);
+    expect(isCorrectGuess(deal, 'pear')).toBe(false);
+    expect(isCorrectGuess(deal, 'banana')).toBe(false);
+    expect(isCorrectGuess(deal, '')).toBe(false);
+    expect(isCorrectGuess(deal, '   ')).toBe(false);
   });
 });
 

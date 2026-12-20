@@ -73,6 +73,16 @@ export function checkWin(deal: Deal, eliminatedIds: string[]): WinState | null {
 }
 
 /**
+ * Compare Mr. White's guess against the Civilians' word, ignoring surrounding
+ * whitespace and letter case.
+ */
+export function isCorrectGuess(deal: Deal, guess: string): boolean {
+  const cleaned = guess.trim();
+  if (!cleaned) return false;
+  return cleaned.toLowerCase() === deal.civilianWord.trim().toLowerCase();
+}
+
+/**
  * Mr. White was voted out and guessed the Civilians' word. The guesser scores
  * even though he is out; any Mr. White still in the game also scores.
  */

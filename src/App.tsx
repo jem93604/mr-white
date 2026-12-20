@@ -10,7 +10,7 @@ import * as persistence from './logic/persistence';
 import { defaultRoster, ensureRoster, playerName, renamePlayer, type RenameResult } from './logic/players';
 import { DEFAULT_SETTINGS } from './logic/constants';
 import type { Player, Role, Round, Settings } from './logic/types';
-import { activeStarter, checkWin, guessWin, winEntries, type WinState } from './logic/voting';
+import { activeStarter, checkWin, guessWin, isCorrectGuess, winEntries, type WinState } from './logic/voting';
 import { DiscussionScreen } from './screens/DiscussionScreen';
 import { EliminationScreen } from './screens/EliminationScreen';
 import { HistoryScreen } from './screens/HistoryScreen';
@@ -49,6 +49,8 @@ interface GameState {
   pendingId: string | null;
   /** Set once the game is over. */
   win: WinState | null;
+  /** True after a revealed Mr. White submits an incorrect secret guess. */
+  guessMissed: boolean;
   savedRoundId: string | null;
   saveFailed: boolean;
 }
@@ -61,6 +63,7 @@ function freshGame(deal: Deal): GameState {
     eliminated: [],
     pendingId: null,
     win: null,
+    guessMissed: false,
     savedRoundId: null,
     saveFailed: false,
   };
@@ -224,6 +227,7 @@ export default function App() {
         eliminated: [...g.eliminated, { playerId, role }],
         pendingId: playerId,
         win: null,
+        guessMissed: false,
         savedRoundId: null,
         saveFailed: false,
       };
@@ -235,7 +239,7 @@ export default function App() {
     if (!game) return;
     const win = checkWin(game.deal, game.eliminated.map((entry) => entry.playerId));
     if (!win) {
-      setGame({ ...game, pendingId: null });
+      setGame({ ...game, pendingId: null, guessMissed: false });
       setScreen('discussion');
       return;
     }
@@ -243,15 +247,20 @@ export default function App() {
     setScreen('result');
   };
 
-  const handleGuessCorrect = () => {
-    if (!game || !game.pendingId) return;
-    const win = guessWin(
-      game.deal,
-      game.pendingId,
-      game.eliminated.map((entry) => entry.playerId),
-    );
-    setGame({ ...game, win, savedRoundId: null, saveFailed: false });
-    setScreen('result');
+  const handleSubmitGuess = (guess: string): boolean => {
+    if (!game || !game.pendingId) return false;
+    if (isCorrectGuess(game.deal, guess)) {
+      const win = guessWin(
+        game.deal,
+        game.pendingId,
+        game.eliminated.map((entry) => entry.playerId),
+      );
+      setGame({ ...game, win, guessMissed: false, savedRoundId: null, saveFailed: false });
+      setScreen('result');
+      return true;
+    }
+    setGame({ ...game, guessMissed: true });
+    return false;
   };
 
   const handleUndoElimination = () => {
@@ -259,7 +268,7 @@ export default function App() {
       setScreen('vote');
       return;
     }
-    setGame({ ...game, eliminated: game.eliminated.slice(0, -1), pendingId: null, win: null });
+    setGame({ ...game, eliminated: game.eliminated.slice(0, -1), pendingId: null, win: null, guessMissed: false });
     setScreen('vote');
   };
 
@@ -406,7 +415,11 @@ export default function App() {
         setScreen('discussion');
         break;
       case 'elimination':
-        handleUndoElimination();
+        if (game?.guessMissed) {
+          handleContinue();
+        } else {
+          handleUndoElimination();
+        }
         break;
       case 'result':
         if (game?.savedRoundId) {
@@ -590,13 +603,14 @@ export default function App() {
       'civilian';
     stage = (
       <EliminationScreen
+        key={playerId}
         player={player}
         rosterIndex={rosterIdx}
         role={role}
         remaining={game.deal.playerIds.length - game.eliminated.length}
+        guessMissed={game.guessMissed}
         onContinue={handleContinue}
-        onGuessCorrect={handleGuessCorrect}
-        onGuessWrong={handleContinue}
+        onSubmitGuess={handleSubmitGuess}
         onBack={handleBack}
       />
     );

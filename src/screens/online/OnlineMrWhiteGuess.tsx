@@ -31,19 +31,24 @@ export function OnlineMrWhiteGuess({ view, pending, send }: OnlinePhaseProps) {
         />
         <span className="online-banner__title">Mr. White was voted out!</span>
       </div>
-      <h1 className="online-title">One last guess</h1>
+      <h1 className="online-title">One secret guess</h1>
 
       {you.canGuess ? (
         <form className="online-panel" onSubmit={submit}>
-          <p className="online-hint">One guess: what is the Civilians&rsquo; word?</p>
+          <p className="online-hint">One private typed guess: what is the Civilians&rsquo; word? Others won&rsquo;t see what you type.</p>
           <input
             className="text-input"
+            type="text"
             value={guess}
             onChange={(event) => setGuess(event.target.value)}
             maxLength={40}
             autoComplete="off"
+            autoCapitalize="none"
+            autoCorrect="off"
+            spellCheck={false}
             enterKeyHint="send"
             placeholder="Type the word"
+            aria-label="Secret guess for the Civilians' word"
             data-testid="online-guess-input"
             disabled={pending}
           />
@@ -61,7 +66,7 @@ export function OnlineMrWhiteGuess({ view, pending, send }: OnlinePhaseProps) {
       ) : (
         <div className="online-guess-wait">
           <p className="online-note" role="status">
-            Waiting for {guesserName} to guess the Civilians&rsquo; word…
+            Waiting for {guesserName} to enter a secret guess…
             {guesser && !guesser.isConnected ? ' (Currently offline)' : ''}
           </p>
           {you.isHost && guesserId && guesserId !== you.playerId && (

@@ -140,9 +140,14 @@ async function voteFirst(page) {
   await clickBtn(page, label);
   await page.locator('.elimination-screen').waitFor({ timeout: 8000 });
   await wait(page, 450);
-  const isMrWhite = (await page.getByRole('button', { name: /Wrong guess/ }).count()) > 0;
-  if (isMrWhite) await clickBtn(page, 'Wrong guess — keep playing');
-  else await clickBtn(page, 'Continue');
+  const isMrWhite = (await page.getByRole('button', { name: 'Enter secret guess' }).count()) > 0;
+  if (isMrWhite) {
+    await clickBtn(page, 'Enter secret guess');
+    await page.locator('.guess-form input').fill('zzzznotaword');
+    await clickBtn(page, 'Submit guess');
+    await page.getByRole('button', { name: 'Continue' }).waitFor({ timeout: 8000 });
+  }
+  await clickBtn(page, 'Continue');
   await wait(page, 450);
   return { isMrWhite };
 }
@@ -342,12 +347,17 @@ async function goHomeFromSaved(page) {
   await clickBtn(page, firstVoteLabel);
   await page.locator('.elimination-screen').waitFor();
   await wait(page, 600);
-  const firstElimIsWhite = (await page.getByRole('button', { name: /Wrong guess/ }).count()) > 0;
+  const firstElimIsWhite = (await page.getByRole('button', { name: 'Enter secret guess' }).count()) > 0;
   await shot(page, firstElimIsWhite ? 'elimination-mrwhite' : 'elimination');
   await shot(page, firstElimIsWhite ? 'elimination-mrwhite-full' : 'elimination-full', { fullPage: true });
   await assertNoHorizontalOverflow(page, 'elimination');
-  if (firstElimIsWhite) await clickBtn(page, 'Wrong guess — keep playing');
-  else await clickBtn(page, 'Continue');
+  if (firstElimIsWhite) {
+    await clickBtn(page, 'Enter secret guess');
+    await page.locator('.guess-form input').fill('zzzznotaword');
+    await clickBtn(page, 'Submit guess');
+    await page.getByRole('button', { name: 'Continue' }).waitFor({ timeout: 8000 });
+  }
+  await clickBtn(page, 'Continue');
   await wait(page, 450);
 
   // Keep voting out the first remaining player until the game ends, capturing
@@ -367,7 +377,7 @@ async function goHomeFromSaved(page) {
     await clickBtn(page, label);
     await page.locator('.elimination-screen').waitFor();
     await wait(page, 500);
-    const white = (await page.getByRole('button', { name: /Wrong guess/ }).count()) > 0;
+    const white = (await page.getByRole('button', { name: 'Enter secret guess' }).count()) > 0;
     if (white && !sawWhite) {
       await shot(page, 'elimination-mrwhite');
       sawWhite = true;
@@ -375,8 +385,13 @@ async function goHomeFromSaved(page) {
       await shot(page, 'elimination');
       sawNormal = true;
     }
-    if (white) await clickBtn(page, 'Wrong guess — keep playing');
-    else await clickBtn(page, 'Continue');
+    if (white) {
+      await clickBtn(page, 'Enter secret guess');
+      await page.locator('.guess-form input').fill('zzzznotaword');
+      await clickBtn(page, 'Submit guess');
+      await page.getByRole('button', { name: 'Continue' }).waitFor({ timeout: 8000 });
+    }
+    await clickBtn(page, 'Continue');
     await wait(page, 450);
     votes += 1;
   }
