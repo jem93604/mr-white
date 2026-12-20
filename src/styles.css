@@ -478,10 +478,33 @@ input {
    TITLE
    ════════════════════════════════════════════════════════════════════ */
 .title-screen {
+  position: relative;
   justify-content: space-between;
   gap: clamp(6px, 1.4dvh, 12px);
   padding-top: clamp(10px, 2.2dvh, 18px);
   padding-bottom: clamp(10px, 2.2dvh, 18px);
+}
+
+.title-screen__admin-btn {
+  position: absolute;
+  top: 10px;
+  right: 14px;
+  z-index: 3;
+  min-height: 32px;
+  padding: 4px 12px;
+  border-radius: 999px;
+  border: 2px solid var(--ink);
+  background: var(--panel);
+  color: var(--lavender);
+  font-family: var(--font-head);
+  font-size: 12px;
+  font-weight: 700;
+  box-shadow: 0 2px 0 var(--shadow-ink);
+}
+
+.title-screen__admin-btn:hover {
+  background: var(--panel-2);
+  color: var(--cream);
 }
 
 .title-screen__hero {

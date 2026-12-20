@@ -25,4 +25,10 @@ public interface IPersistenceStore
     // Offline pass-and-play cloud backups
     Task<OfflineBackupResponse> SaveOfflineBackupAsync(string accountId, OfflineBackupPayload payload, CancellationToken cancellationToken = default);
     Task<OfflineBackupResponse> LoadOfflineBackupAsync(string accountId, CancellationToken cancellationToken = default);
+
+    // Admin word catalog
+    Task<List<ManagedWordPair>> LoadWordCatalogAsync(CancellationToken cancellationToken = default);
+    Task UpsertWordPairAsync(ManagedWordPair pair, CancellationToken cancellationToken = default);
+    Task UpsertWordPairsBulkAsync(List<ManagedWordPair> pairs, CancellationToken cancellationToken = default);
+    Task DeleteWordPairAsync(string id, CancellationToken cancellationToken = default);
 }

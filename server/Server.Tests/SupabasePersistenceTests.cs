@@ -501,5 +501,33 @@ public class SupabasePersistenceTests
             }
             return Task.FromResult(new OfflineBackupResponse { Exists = false });
         }
+
+        public Dictionary<string, ManagedWordPair> WordPairs { get; } = new Dictionary<string, ManagedWordPair>(StringComparer.OrdinalIgnoreCase);
+
+        public Task<List<ManagedWordPair>> LoadWordCatalogAsync(CancellationToken cancellationToken = default)
+        {
+            return Task.FromResult(WordPairs.Values.Select(w => w.Clone()).ToList());
+        }
+
+        public Task UpsertWordPairAsync(ManagedWordPair pair, CancellationToken cancellationToken = default)
+        {
+            WordPairs[pair.Id] = pair.Clone();
+            return Task.CompletedTask;
+        }
+
+        public Task UpsertWordPairsBulkAsync(List<ManagedWordPair> pairs, CancellationToken cancellationToken = default)
+        {
+            foreach (ManagedWordPair pair in pairs)
+            {
+                WordPairs[pair.Id] = pair.Clone();
+            }
+            return Task.CompletedTask;
+        }
+
+        public Task DeleteWordPairAsync(string id, CancellationToken cancellationToken = default)
+        {
+            WordPairs.Remove(id);
+            return Task.CompletedTask;
+        }
     }
 }

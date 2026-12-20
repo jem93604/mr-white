@@ -92,22 +92,24 @@ public class RoomManager
     private readonly ConcurrentDictionary<string, GameRoom> _rooms = new ConcurrentDictionary<string, GameRoom>();
     private readonly ConcurrentDictionary<string, RoomConnection> _connections = new ConcurrentDictionary<string, RoomConnection>();
     private readonly int? _randomSeed;
+    private readonly WordCatalogService? _wordCatalog;
 
     // The optional seed lets tests build a RoomManager with repeatable word picks.
-    public RoomManager(int? randomSeed = null)
+    public RoomManager(int? randomSeed = null, WordCatalogService? wordCatalog = null)
     {
         _randomSeed = randomSeed;
+        _wordCatalog = wordCatalog;
     }
 
     public RoomJoinResult CreateRoom(string? name, Settings? settings, string? accountId = null)
     {
         string cleanName = ValidateName(name);
         Settings chosenSettings = settings == null ? Defaults.CreateSettings() : settings;
-        SettingsValidator.Validate(chosenSettings);
+        SettingsValidator.Validate(chosenSettings, _wordCatalog?.GetActiveCategories());
 
         string code = CreateUniqueCode();
         Random random = _randomSeed == null ? new Random() : new Random(_randomSeed.Value);
-        GameRoom room = new GameRoom(code, chosenSettings, random, DateTimeOffset.UtcNow);
+        GameRoom room = new GameRoom(code, chosenSettings, random, DateTimeOffset.UtcNow, _wordCatalog);
 
         RoomPlayer host = room.AddPlayer(cleanName, true, accountId);
         room.HostPlayerId = host.Id;
@@ -155,7 +157,7 @@ public class RoomManager
         }
         string code = snapshot.Code.Trim().ToUpperInvariant();
         Random random = _randomSeed == null ? new Random() : new Random(_randomSeed.Value);
-        GameRoom room = GameRoom.FromSnapshot(snapshot, random);
+        GameRoom room = GameRoom.FromSnapshot(snapshot, random, _wordCatalog);
         return _rooms.TryAdd(code, room);
     }
 

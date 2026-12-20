@@ -54,9 +54,11 @@ builder.Services.Configure<ForwardedHeadersOptions>(options =>
 });
 
 // A singleton means every request and every hub connection shares the same rooms.
-builder.Services.AddSingleton<RoomManager>(_ => new RoomManager());
+builder.Services.AddSingleton<WordCatalogService>();
+builder.Services.AddSingleton<RoomManager>(sp => new RoomManager(null, sp.GetRequiredService<WordCatalogService>()));
 builder.Services.AddSingleton<StatePublisher>();
 builder.Services.AddSingleton<RoomPersistenceHelper>();
+builder.Services.AddHostedService<CatalogRestoreService>();
 builder.Services.AddHostedService<RoomRestoreService>();
 builder.Services.AddHostedService<RoomCleanupService>();
 
@@ -116,11 +118,64 @@ app.MapGet("/api/persistence/status", (IPersistenceStore store) => Results.Ok(ne
 }));
 
 // Lets a client fill its category picker without hardcoding the word list.
-app.MapGet("/api/categories", () => Results.Ok(new CategoriesResponse
+app.MapGet("/api/categories", (WordCatalogService catalog) => Results.Ok(new CategoriesResponse
 {
-    Categories = Words.Categories,
+    Categories = catalog.GetActiveCategories(),
     AllCategory = Limits.AllCategory,
 }));
+
+// Public runtime word catalog so offline/pass-and-play clients can stay in sync with backoffice edits.
+app.MapGet("/api/catalog/words", (WordCatalogService catalog) => Results.Ok(catalog.GetPublicCatalog()))
+    .RequireRateLimiting("command");
+
+// ---- Admin backoffice: Word management (open access for now) ---------------
+
+app.MapGet("/api/admin/words", (string? search, string? category, bool? includeInactive, string? packId, WordCatalogService catalog) =>
+{
+    return Results.Ok(catalog.QueryAdminWords(search, category, includeInactive ?? true, packId));
+}).RequireRateLimiting("command");
+
+app.MapPost("/api/admin/words", async (CreateWordPairRequest? body, WordCatalogService catalog, CancellationToken ct) =>
+{
+    if (body == null)
+    {
+        throw new GameException(400, "Missing word pair payload.");
+    }
+    ManagedWordPair created = await catalog.AddWordAsync(body, ct);
+    return Results.Created("/api/admin/words/" + created.Id, created);
+}).RequireRateLimiting("command");
+
+app.MapPost("/api/admin/words/bulk", async (BulkWordPairsRequest? body, WordCatalogService catalog, CancellationToken ct) =>
+{
+    if (body == null)
+    {
+        throw new GameException(400, "Missing bulk import payload.");
+    }
+    BulkWordPairsResponse result = await catalog.AddBulkAsync(body, ct);
+    return Results.Ok(result);
+}).RequireRateLimiting("command");
+
+app.MapPost("/api/admin/words/reset-defaults", async (WordCatalogService catalog, CancellationToken ct) =>
+{
+    ResetDefaultsResponse result = await catalog.ResetDefaultsAsync(ct);
+    return Results.Ok(result);
+}).RequireRateLimiting("command");
+
+app.MapPut("/api/admin/words/{id}", async (string id, UpdateWordPairRequest? body, WordCatalogService catalog, CancellationToken ct) =>
+{
+    if (body == null)
+    {
+        throw new GameException(400, "Missing update payload.");
+    }
+    ManagedWordPair updated = await catalog.UpdateWordAsync(id, body, ct);
+    return Results.Ok(updated);
+}).RequireRateLimiting("command");
+
+app.MapDelete("/api/admin/words/{id}", async (string id, bool? hard, WordCatalogService catalog, CancellationToken ct) =>
+{
+    DeleteWordResponse result = await catalog.DeleteWordAsync(id, hard ?? false, ct);
+    return Results.Ok(result);
+}).RequireRateLimiting("command");
 
 // ---- Auth & profile endpoints (Supabase GoTrue + profiles) -----------------
 

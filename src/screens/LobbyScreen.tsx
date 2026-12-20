@@ -12,6 +12,7 @@ import { useShake } from '../hooks/useShake';
 interface LobbyScreenProps {
   roster: Player[];
   settings: Settings;
+  categories?: string[];
   onChangeSettings: (next: Settings) => void;
   onRename: (playerId: string, name: string) => RenameResult;
   onDeal: () => void;
@@ -38,6 +39,7 @@ const STEPPERS: StepperDef[] = [
 export function LobbyScreen({
   roster,
   settings,
+  categories = CATEGORIES,
   onChangeSettings,
   onRename,
   onDeal,
@@ -76,7 +78,7 @@ export function LobbyScreen({
     shakeTimer.current = window.setTimeout(() => setShakeTarget(null), 480);
   };
 
-  const error = validateSettings(settings, CATEGORIES);
+  const error = validateSettings(settings, categories);
   const civilians = settings.playerCount - settings.undercoverCount - settings.mrWhiteCount;
 
   const step = (def: StepperDef, delta: number) => {
@@ -236,7 +238,7 @@ export function LobbyScreen({
           </h2>
         </div>
         <div className="chip-wrap" role="group" aria-label="Word category">
-          {[ALL_CATEGORY, ...CATEGORIES].map((category) => {
+          {[ALL_CATEGORY, ...categories].map((category) => {
             const selected = settings.category === category;
             return (
               <button

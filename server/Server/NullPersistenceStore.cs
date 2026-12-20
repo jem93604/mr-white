@@ -69,4 +69,24 @@ public class NullPersistenceStore : IPersistenceStore
     {
         throw new GameException(503, "Cloud persistence is not configured on this server.");
     }
+
+    public Task<List<ManagedWordPair>> LoadWordCatalogAsync(CancellationToken cancellationToken = default)
+    {
+        return Task.FromResult(new List<ManagedWordPair>());
+    }
+
+    public Task UpsertWordPairAsync(ManagedWordPair pair, CancellationToken cancellationToken = default)
+    {
+        return Task.CompletedTask;
+    }
+
+    public Task UpsertWordPairsBulkAsync(List<ManagedWordPair> pairs, CancellationToken cancellationToken = default)
+    {
+        return Task.CompletedTask;
+    }
+
+    public Task DeleteWordPairAsync(string id, CancellationToken cancellationToken = default)
+    {
+        return Task.CompletedTask;
+    }
 }

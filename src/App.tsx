@@ -2,7 +2,10 @@ import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
 import { App as CapApp } from '@capacitor/app';
 import { Capacitor } from '@capacitor/core';
 import { bgShapes, logo } from './assets';
-import { CATEGORIES, WORDS } from './data/words';
+import { CATEGORIES, WORDS, type WordPair } from './data/words';
+import { categoriesFromWords } from './data/wordStore';
+import { loadRuntimeWordCatalog } from './admin/adminApi';
+import { AdminDashboard } from './admin/AdminDashboard';
 import { saveSuccess } from './haptics';
 import { dealRound, validateSettings, type Deal } from './logic/deal';
 import { removeLatestRound } from './logic/leaderboard';
@@ -30,7 +33,16 @@ import {
 import { parseInviteRoomCode } from './online/onlineLogic';
 import { hasOnlineSession as hasSavedOnlineSession } from './online/onlineStorage';
 
-type Screen = 'title' | 'lobby' | 'pass' | 'discussion' | 'vote' | 'elimination' | 'result' | 'leaderboard' | 'history' | 'online';
+type Screen = 'title' | 'lobby' | 'pass' | 'discussion' | 'vote' | 'elimination' | 'result' | 'leaderboard' | 'history' | 'online' | 'admin';
+
+function isAdminRoute(): boolean {
+  if (typeof window === 'undefined') return false;
+  const path = window.location.pathname.replace(/\/+$/, '');
+  if (path === '/admin' || path.endsWith('/admin')) return true;
+  if (window.location.hash === '#/admin' || window.location.hash.startsWith('#/admin?')) return true;
+  const params = new URLSearchParams(window.location.search);
+  return params.has('admin');
+}
 
 interface EliminatedPlayer {
   playerId: string;
@@ -80,7 +92,12 @@ export default function App() {
     if (typeof window === 'undefined') return null;
     return parseInviteRoomCode(window.location.search);
   });
-  const [screen, setScreen] = useState<Screen>(() => (inviteRoomCode ? 'online' : 'title'));
+  const [screen, setScreen] = useState<Screen>(() => {
+    if (isAdminRoute()) return 'admin';
+    return inviteRoomCode ? 'online' : 'title';
+  });
+  const [activeWords, setActiveWords] = useState<WordPair[]>(WORDS);
+  const [activeCategories, setActiveCategories] = useState<string[]>(CATEGORIES);
   const [roster, setRoster] = useState<Player[]>(defaultRoster);
   const [settings, setSettings] = useState<Settings>({ ...DEFAULT_SETTINGS });
   const [rounds, setRounds] = useState<Round[]>([]);
@@ -108,6 +125,45 @@ export default function App() {
     void refreshOnlineSessionFlag();
   }, [refreshOnlineSessionFlag]);
 
+  const openAdmin = useCallback(() => {
+    if (typeof window !== 'undefined' && window.location.hash !== '#/admin') {
+      window.history.pushState(window.history.state, '', `${window.location.pathname}${window.location.search}#/admin`);
+    }
+    setScreen('admin');
+  }, []);
+
+  const exitAdmin = useCallback(() => {
+    if (typeof window !== 'undefined') {
+      const path = window.location.pathname.endsWith('/admin')
+        ? window.location.pathname.slice(0, -'/admin'.length) || '/'
+        : window.location.pathname;
+      const url = new URL(window.location.href);
+      url.pathname = path;
+      url.searchParams.delete('admin');
+      if (url.hash.startsWith('#/admin')) url.hash = '';
+      window.history.replaceState(window.history.state, '', `${url.pathname}${url.search}${url.hash}`);
+    }
+    setScreen('title');
+  }, []);
+
+  const handleCatalogChanged = useCallback((nextWords: WordPair[]) => {
+    if (nextWords.length === 0) return;
+    setActiveWords(nextWords);
+    setActiveCategories(categoriesFromWords(nextWords));
+  }, []);
+
+  useEffect(() => {
+    const syncRoute = () => {
+      if (isAdminRoute()) setScreen('admin');
+    };
+    window.addEventListener('hashchange', syncRoute);
+    window.addEventListener('popstate', syncRoute);
+    return () => {
+      window.removeEventListener('hashchange', syncRoute);
+      window.removeEventListener('popstate', syncRoute);
+    };
+  }, []);
+
   // Consume `?room=XXXX` from the URL once so reloads don't keep hijacking navigation.
   useEffect(() => {
     if (!inviteRoomCode || typeof window === 'undefined') return;
@@ -123,12 +179,13 @@ export default function App() {
     let alive = true;
     (async () => {
       try {
-        const [savedPlayers, savedSettings, savedRounds, savedUsed, savedOnline] = await Promise.all([
+        const [savedPlayers, savedSettings, savedRounds, savedUsed, savedOnline, runtimeCatalog] = await Promise.all([
           persistence.loadPlayers(),
           persistence.loadSettings(),
           persistence.loadRounds(),
           persistence.loadUsedWords(),
           hasSavedOnlineSession().catch(() => false),
+          loadRuntimeWordCatalog().catch(() => null),
         ]);
         if (!alive) return;
         setRoster(ensureRoster(savedPlayers, savedSettings.playerCount));
@@ -136,6 +193,10 @@ export default function App() {
         setRounds(savedRounds);
         setUsedKeys(savedUsed);
         setHasOnlineSession(savedOnline);
+        if (runtimeCatalog && runtimeCatalog.words.length > 0) {
+          setActiveWords(runtimeCatalog.words);
+          setActiveCategories(categoriesFromWords(runtimeCatalog.words));
+        }
       } catch {
         /* loaders already fall back to defaults; this is belt-and-braces */
       } finally {
@@ -170,7 +231,7 @@ export default function App() {
 
   /* ── Game flow ───────────────────────────────────────────────────── */
   const beginRound = () => {
-    const error = validateSettings(settings, CATEGORIES);
+    const error = validateSettings(settings, activeCategories);
     if (error) {
       setLobbyError(error);
       return;
@@ -185,7 +246,7 @@ export default function App() {
       const deal = dealRound(
         active.map((p) => p.id),
         settings,
-        WORDS,
+        activeWords,
         usedKeys,
       );
       setUsedKeys(deal.usedKeys);
@@ -488,6 +549,15 @@ export default function App() {
   /* ── Render ──────────────────────────────────────────────────────── */
   let stage: ReactNode;
 
+  if (screen === 'admin') {
+    return (
+      <AdminDashboard
+        onExit={exitAdmin}
+        onCatalogChanged={handleCatalogChanged}
+      />
+    );
+  }
+
   if (!ready) {
     stage = (
       <div className="screen loading-screen">
@@ -502,6 +572,7 @@ export default function App() {
         onOnline={() => setScreen('online')}
         onScores={() => setScreen('leaderboard')}
         onHistory={() => setScreen('history')}
+        onAdmin={openAdmin}
         hasOnlineSession={hasOnlineSession}
       />
     );
@@ -518,6 +589,7 @@ export default function App() {
       <LobbyScreen
         roster={roster}
         settings={settings}
+        categories={activeCategories}
         onChangeSettings={handleChangeSettings}
         onRename={handleRename}
         onDeal={beginRound}
@@ -641,6 +713,7 @@ export default function App() {
         onOnline={() => setScreen('online')}
         onScores={() => setScreen('leaderboard')}
         onHistory={() => setScreen('history')}
+        onAdmin={openAdmin}
         hasOnlineSession={hasOnlineSession}
       />
     );

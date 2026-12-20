@@ -6,6 +6,7 @@ interface TitleScreenProps {
   onOnline: () => void;
   onScores: () => void;
   onHistory: () => void;
+  onAdmin?: () => void;
   hasOnlineSession?: boolean;
 }
 
@@ -14,10 +15,22 @@ export function TitleScreen({
   onOnline,
   onScores,
   onHistory,
+  onAdmin,
   hasOnlineSession = false,
 }: TitleScreenProps) {
   return (
     <div className="screen title-screen">
+      {onAdmin && (
+        <button
+          type="button"
+          className="title-screen__admin-btn"
+          onClick={onAdmin}
+          aria-label="Open admin backoffice"
+          data-testid="title-admin-btn"
+        >
+          Backoffice
+        </button>
+      )}
       <header className="title-screen__hero">
         <img className="title-screen__logo" src={logo} alt="Mr. White" draggable={false} />
         <p className="title-screen__tagline">Who is the impostor?</p>

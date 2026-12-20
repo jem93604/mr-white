@@ -677,6 +677,99 @@ public class SupabasePersistenceStore : IPersistenceStore
         return value.Substring(0, 240) + "...";
     }
 
+    // ---- Admin word catalog ------------------------------------------------
+
+    public async Task<List<ManagedWordPair>> LoadWordCatalogAsync(CancellationToken cancellationToken = default)
+    {
+        string url = _options.NormalizedUrl + "/rest/v1/word_pairs?select=id,category,word_a,word_b,is_builtin,is_active,pack_id,created_at,updated_at&order=created_at.asc&limit=5000";
+        using HttpRequestMessage request = CreateRestRequest(HttpMethod.Get, url);
+        using HttpResponseMessage response = await SendAsync(request, cancellationToken);
+        string text = await response.Content.ReadAsStringAsync(cancellationToken);
+
+        if (!response.IsSuccessStatusCode)
+        {
+            _logger.LogWarning("Supabase word catalog read failed: {Status} {Body}", (int)response.StatusCode, Truncate(text));
+            throw new GameException(502, "Could not load word catalog from Supabase.");
+        }
+
+        List<WordPairRow> rows = Deserialize<List<WordPairRow>>(text) ?? new List<WordPairRow>();
+        return rows.Select(ToManagedWordPair).ToList();
+    }
+
+    public async Task UpsertWordPairAsync(ManagedWordPair pair, CancellationToken cancellationToken = default)
+    {
+        await UpsertWordPairsBulkAsync(new List<ManagedWordPair> { pair }, cancellationToken);
+    }
+
+    public async Task UpsertWordPairsBulkAsync(List<ManagedWordPair> pairs, CancellationToken cancellationToken = default)
+    {
+        if (pairs.Count == 0)
+        {
+            return;
+        }
+
+        string url = _options.NormalizedUrl + "/rest/v1/word_pairs?on_conflict=id";
+        List<WordPairRow> rows = pairs.Select(ToWordPairRow).ToList();
+
+        using HttpRequestMessage request = CreateRestRequest(HttpMethod.Post, url, rows);
+        request.Headers.TryAddWithoutValidation("Prefer", "resolution=merge-duplicates,return=minimal");
+
+        using HttpResponseMessage response = await SendAsync(request, cancellationToken);
+        if (!response.IsSuccessStatusCode)
+        {
+            string text = await response.Content.ReadAsStringAsync(cancellationToken);
+            _logger.LogWarning("Supabase word upsert failed: {Status} {Body}", (int)response.StatusCode, Truncate(text));
+            throw new GameException(502, "Could not save word pairs to Supabase.");
+        }
+    }
+
+    public async Task DeleteWordPairAsync(string id, CancellationToken cancellationToken = default)
+    {
+        string url = _options.NormalizedUrl + "/rest/v1/word_pairs?id=eq." + Uri.EscapeDataString(id);
+        using HttpRequestMessage request = CreateRestRequest(HttpMethod.Delete, url);
+        request.Headers.TryAddWithoutValidation("Prefer", "return=minimal");
+
+        using HttpResponseMessage response = await SendAsync(request, cancellationToken);
+        if (!response.IsSuccessStatusCode)
+        {
+            string text = await response.Content.ReadAsStringAsync(cancellationToken);
+            _logger.LogWarning("Supabase word delete failed: {Status} {Body}", (int)response.StatusCode, Truncate(text));
+            throw new GameException(502, "Could not delete word pair from Supabase.");
+        }
+    }
+
+    private static ManagedWordPair ToManagedWordPair(WordPairRow row)
+    {
+        return new ManagedWordPair
+        {
+            Id = row.Id,
+            Category = row.Category,
+            A = row.WordA,
+            B = row.WordB,
+            IsBuiltin = row.IsBuiltin,
+            IsActive = row.IsActive,
+            PackId = row.PackId,
+            CreatedAt = row.CreatedAt,
+            UpdatedAt = row.UpdatedAt,
+        };
+    }
+
+    private static WordPairRow ToWordPairRow(ManagedWordPair pair)
+    {
+        return new WordPairRow
+        {
+            Id = pair.Id,
+            Category = pair.Category,
+            WordA = pair.A,
+            WordB = pair.B,
+            IsBuiltin = pair.IsBuiltin,
+            IsActive = pair.IsActive,
+            PackId = pair.PackId,
+            CreatedAt = pair.CreatedAt,
+            UpdatedAt = pair.UpdatedAt,
+        };
+    }
+
     // ---- PostgREST / GoTrue wire models ------------------------------------
 
     private class GoTrueSessionPayload
@@ -771,6 +864,19 @@ public class SupabasePersistenceStore : IPersistenceStore
         public JsonElement SettingsJson { get; set; }
         public JsonElement RoundsJson { get; set; }
         public JsonElement UsedWordsJson { get; set; }
+        public DateTimeOffset UpdatedAt { get; set; }
+    }
+
+    private class WordPairRow
+    {
+        public string Id { get; set; } = string.Empty;
+        public string Category { get; set; } = string.Empty;
+        public string WordA { get; set; } = string.Empty;
+        public string WordB { get; set; } = string.Empty;
+        public bool IsBuiltin { get; set; }
+        public bool IsActive { get; set; } = true;
+        public string? PackId { get; set; }
+        public DateTimeOffset CreatedAt { get; set; }
         public DateTimeOffset UpdatedAt { get; set; }
     }
 }

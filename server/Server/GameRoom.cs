@@ -52,13 +52,15 @@ public class GameRoom
     public DateTimeOffset LastActivityAt { get; set; }
 
     public Random Random { get; }
+    private readonly WordCatalogService? _wordCatalog;
 
-    public GameRoom(string code, Settings settings, Random random, DateTimeOffset now)
+    public GameRoom(string code, Settings settings, Random random, DateTimeOffset now, WordCatalogService? wordCatalog = null)
     {
         Code = code;
         Settings = settings;
         Random = random;
         LastActivityAt = now;
+        _wordCatalog = wordCatalog;
     }
 
     // Every state change calls this exactly once. Clients ignore older versions.
@@ -121,7 +123,7 @@ public class GameRoom
             throw new GameException(409, "Settings can only be changed in the lobby.");
         }
 
-        SettingsValidator.Validate(settings);
+        SettingsValidator.Validate(settings, _wordCatalog?.GetActiveCategories());
         if (settings.PlayerCount < Players.Count)
         {
             throw new GameException(409, "Player count cannot be lower than the number of players already in the room.");
@@ -139,7 +141,7 @@ public class GameRoom
             throw new GameException(409, "The game has already started.");
         }
 
-        SettingsValidator.Validate(Settings);
+        SettingsValidator.Validate(Settings, _wordCatalog?.GetActiveCategories());
         if (Players.Count != Settings.PlayerCount)
         {
             throw new GameException(409, "Need exactly " + Settings.PlayerCount + " players to start.");
@@ -151,7 +153,8 @@ public class GameRoom
             playerIds.Add(player.Id);
         }
 
-        Deal deal = DealRules.DealRound(playerIds, Settings, Words.All, UsedKeys, Random);
+        List<WordPair> wordPool = _wordCatalog != null ? _wordCatalog.GetActiveGamePairs() : Words.All;
+        Deal deal = DealRules.DealRound(playerIds, Settings, wordPool, UsedKeys, Random);
 
         Deal = deal;
         UsedKeys = new List<string>(deal.UsedKeys);
@@ -819,7 +822,7 @@ public class GameRoom
         return snapshot;
     }
 
-    public static GameRoom FromSnapshot(RoomSnapshot snapshot, Random random)
+    public static GameRoom FromSnapshot(RoomSnapshot snapshot, Random random, WordCatalogService? wordCatalog = null)
     {
         Settings settings = new Settings
         {
@@ -829,7 +832,7 @@ public class GameRoom
             Category = snapshot.Settings.Category,
         };
 
-        GameRoom room = new GameRoom(snapshot.Code, settings, random, snapshot.LastActivityAt);
+        GameRoom room = new GameRoom(snapshot.Code, settings, random, snapshot.LastActivityAt, wordCatalog);
         room.Version = snapshot.Version;
         room.HostPlayerId = snapshot.HostPlayerId;
         room.Phase = snapshot.Phase;
@@ -1074,9 +1077,10 @@ public class GameRoom
 // Shared settings check so every command rejects bad settings the same way.
 public static class SettingsValidator
 {
-    public static void Validate(Settings settings)
+    public static void Validate(Settings settings, List<string>? categories = null)
     {
-        string? error = DealRules.ValidateSettings(settings, Words.Categories);
+        List<string> validCategories = categories ?? Words.Categories;
+        string? error = DealRules.ValidateSettings(settings, validCategories);
         if (error != null)
         {
             throw new GameException(400, error);
