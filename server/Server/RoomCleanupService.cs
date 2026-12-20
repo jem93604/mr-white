@@ -7,12 +7,18 @@ namespace MrWhite.Server;
 public class RoomCleanupService : BackgroundService
 {
     private readonly RoomManager _rooms;
+    private readonly RoomPersistenceHelper _persistence;
     private readonly RoomCleanupOptions _options;
     private readonly ILogger<RoomCleanupService> _logger;
 
-    public RoomCleanupService(RoomManager rooms, IOptions<RoomCleanupOptions> options, ILogger<RoomCleanupService> logger)
+    public RoomCleanupService(
+        RoomManager rooms,
+        RoomPersistenceHelper persistence,
+        IOptions<RoomCleanupOptions> options,
+        ILogger<RoomCleanupService> logger)
     {
         _rooms = rooms;
+        _persistence = persistence;
         _options = options.Value;
         _logger = logger;
     }
@@ -23,14 +29,18 @@ public class RoomCleanupService : BackgroundService
         {
             try
             {
-                int removed = _rooms.RemoveIdleRooms(
+                List<string> removedCodes = _rooms.RemoveIdleRoomCodes(
                     DateTimeOffset.UtcNow,
                     TimeSpan.FromMinutes(_options.EmptyRoomGraceMinutes),
                     TimeSpan.FromMinutes(_options.IdleRoomMinutes));
 
-                if (removed > 0)
+                if (removedCodes.Count > 0)
                 {
-                    _logger.LogInformation("Removed {Count} idle room(s).", removed);
+                    foreach (string code in removedCodes)
+                    {
+                        await _persistence.DeleteRoomAsync(code, stoppingToken);
+                    }
+                    _logger.LogInformation("Removed {Count} idle room(s).", removedCodes.Count);
                 }
             }
             catch (Exception exception)

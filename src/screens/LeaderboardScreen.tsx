@@ -1,4 +1,4 @@
-import { useMemo, useState, type CSSProperties } from 'react';
+import { useCallback, useEffect, useMemo, useState, type CSSProperties } from 'react';
 import { mascot, podium as podiumArt } from '../assets';
 import { Avatar } from '../components/Avatar';
 import { GameButton } from '../components/GameButton';
@@ -6,6 +6,8 @@ import { RoleIcon } from '../components/RoleIcon';
 import { buildLeaderboard, listFrom, podiumFrom, type LeaderboardRow } from '../logic/leaderboard';
 import { plural } from '../logic/format';
 import type { Player, Round } from '../logic/types';
+import { fetchGlobalLeaderboard } from '../online/cloudApi';
+import type { GlobalLeaderboardEntry } from '../online/cloudTypes';
 
 interface LeaderboardScreenProps {
   roster: Player[];
@@ -16,7 +18,24 @@ interface LeaderboardScreenProps {
   onBack: () => void;
 }
 
-type Filter = 'all' | 'session';
+type Filter = 'all' | 'session' | 'global';
+
+function toGlobalRows(entries: GlobalLeaderboardEntry[]): LeaderboardRow[] {
+  return entries.map((entry, index) => ({
+    playerId: entry.playerKey,
+    name: entry.displayName,
+    rosterIndex: index,
+    rank: entry.rank || index + 1,
+    total: entry.totalPoints,
+    wins: entry.wins,
+    roundsPlayed: entry.roundsPlayed,
+    winsByRole: {
+      civilian: entry.civilianWins,
+      undercover: entry.undercoverWins,
+      mrwhite: entry.mrWhiteWins,
+    },
+  }));
+}
 
 /** CSS-only count-up: animates an @property integer from 0 to the target. */
 function CountUp({ value }: { value: number }) {
@@ -64,12 +83,37 @@ function PodiumPlace({ row, place }: { row: LeaderboardRow | null; place: 1 | 2 
 export function LeaderboardScreen({ roster, rounds, sessionRoundIds, onResetScores, onBack }: LeaderboardScreenProps) {
   const [filter, setFilter] = useState<Filter>('all');
   const [resetStep, setResetStep] = useState<0 | 1>(0);
+  const [globalEntries, setGlobalEntries] = useState<GlobalLeaderboardEntry[]>([]);
+  const [globalEnabled, setGlobalEnabled] = useState<boolean | null>(null);
+  const [globalLoading, setGlobalLoading] = useState(false);
+  const [globalError, setGlobalError] = useState<string | null>(null);
+
+  const loadGlobal = useCallback(async () => {
+    setGlobalLoading(true);
+    setGlobalError(null);
+    try {
+      const response = await fetchGlobalLeaderboard(50);
+      setGlobalEnabled(response.enabled);
+      setGlobalEntries(response.entries);
+    } catch (error) {
+      setGlobalError(error instanceof Error ? error.message : 'Could not load global leaderboard.');
+    } finally {
+      setGlobalLoading(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    if (filter === 'global') {
+      void loadGlobal();
+    }
+  }, [filter, loadGlobal]);
 
   const rows = useMemo(() => {
+    if (filter === 'global') return toGlobalRows(globalEntries);
     const sessionSet = new Set(sessionRoundIds);
     const filtered = filter === 'all' ? rounds : rounds.filter((round) => sessionSet.has(round.id));
     return buildLeaderboard(roster, filtered);
-  }, [roster, rounds, sessionRoundIds, filter]);
+  }, [roster, rounds, sessionRoundIds, filter, globalEntries]);
 
   const podium = podiumFrom(rows);
   const rest = listFrom(rows);
@@ -111,12 +155,43 @@ export function LeaderboardScreen({ roster, rounds, sessionRoundIds, onResetScor
         >
           This session
         </button>
+        <button
+          type="button"
+          className={`segmented__btn ${filter === 'global' ? 'is-active' : ''}`}
+          aria-pressed={filter === 'global'}
+          onClick={() => setFilter('global')}
+          data-testid="leaderboard-global-tab"
+        >
+          Global
+        </button>
       </div>
       <p className="filter-note" role="status">
-        {filter === 'all'
-          ? `${plural(rounds.length, 'round')} on record`
-          : `${plural(sessionCount, 'round')} since you opened the app`}
+        {filter === 'global'
+          ? globalLoading
+            ? 'Loading online rankings…'
+            : globalError
+              ? globalError
+              : globalEnabled === false
+                ? 'Cloud leaderboard is not configured on this server yet'
+                : `${plural(globalEntries.length, 'online player')} ranked`
+          : filter === 'all'
+            ? `${plural(rounds.length, 'round')} on record`
+            : `${plural(sessionCount, 'round')} since you opened the app`}
       </p>
+
+      {filter === 'global' && (
+        <div className="leaderboard-refresh">
+          <GameButton
+            variant="secondary"
+            size="sm"
+            disabled={globalLoading}
+            onClick={() => void loadGlobal()}
+            data-testid="leaderboard-refresh-btn"
+          >
+            {globalLoading ? 'Refreshing…' : 'Refresh'}
+          </GameButton>
+        </div>
+      )}
 
       {hasScores ? (
         <section className="podium-wrap" aria-label="Top three players">
@@ -130,11 +205,27 @@ export function LeaderboardScreen({ roster, rounds, sessionRoundIds, onResetScor
         <section className="empty-panel empty-panel--scores" aria-label="No scores yet">
           <img className="empty-panel__mascot" src={mascot} alt="Mr. White shrugging with a question mark" />
           <div className="empty-panel__text">
-            <h2 className="empty-panel__title">{rounds.length === 0 ? 'No scores yet!' : 'Nothing this session yet!'}</h2>
+            <h2 className="empty-panel__title">
+              {filter === 'global'
+                ? globalEnabled === false
+                  ? 'Cloud not configured'
+                  : globalError
+                    ? 'Could not load rankings'
+                    : 'No online scores yet!'
+                : rounds.length === 0
+                  ? 'No scores yet!'
+                  : 'Nothing this session yet!'}
+            </h2>
             <p className="empty-panel__body">
-              {rounds.length === 0
-                ? 'Deal a round, crown a winner, and the podium fills up.'
-                : 'Play a round to start a fresh scoreboard. All-time scores are still waiting.'}
+              {filter === 'global'
+                ? globalEnabled === false
+                  ? 'Set SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY on the server to enable global rankings.'
+                  : globalError
+                    ? 'Check your connection and tap Refresh to try again.'
+                    : 'Finish an online room game to claim the top spot on the global podium.'
+                : rounds.length === 0
+                  ? 'Deal a round, crown a winner, and the podium fills up.'
+                  : 'Play a round to start a fresh scoreboard. All-time scores are still waiting.'}
             </p>
           </div>
           <img className="empty-panel__art" src={podiumArt} alt="" aria-hidden="true" />
@@ -183,6 +274,7 @@ export function LeaderboardScreen({ roster, rounds, sessionRoundIds, onResetScor
         </section>
       )}
 
+      {filter !== 'global' && (
       <section className="danger-zone" aria-label="Reset scores">
         {resetStep === 0 ? (
           <GameButton variant="secondary" size="md" full onClick={() => setResetStep(1)}>
@@ -203,6 +295,7 @@ export function LeaderboardScreen({ roster, rounds, sessionRoundIds, onResetScor
           </div>
         )}
       </section>
+      )}
     </div>
   );
 }

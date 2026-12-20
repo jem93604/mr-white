@@ -19,3 +19,9 @@ services:
         value: capacitor://localhost
       - key: AllowedOrigins__3
         value: https://impostor-nine-gray.vercel.app
+      - key: SUPABASE_URL
+        sync: false
+      - key: SUPABASE_SERVICE_ROLE_KEY
+        sync: false
+      - key: SUPABASE_ANON_KEY
+        sync: false

@@ -9,6 +9,7 @@ public class RoomPlayer
     public string Id { get; set; } = Guid.NewGuid().ToString("N");
     public string Token { get; set; } = TokenGenerator.CreateToken();
     public string Name { get; set; } = string.Empty;
+    public string? AccountId { get; set; }
     public bool IsHost { get; set; }
     public bool IsAlive { get; set; } = true;
     public bool HasSeenCard { get; set; }

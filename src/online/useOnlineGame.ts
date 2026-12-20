@@ -5,6 +5,14 @@ import {
   type HubConnection,
 } from '@microsoft/signalr';
 import {
+  fetchPersistenceStatus,
+  getActiveCloudSession,
+  signInAnonymously,
+  signOutCloud as signOutCloudRequest,
+  updateCloudDisplayName,
+} from './cloudApi';
+import type { CloudProfile } from './cloudTypes';
+import {
   ONLINE_BASE_URL,
   OnlineApiError,
   createRoom as createRoomRequest,
@@ -59,6 +67,13 @@ export interface OnlineGameController {
   restoredExpired: boolean;
   categories: OnlineCategories | null;
   savedName: string;
+  cloudEnabled: boolean | null;
+  cloudProfile: CloudProfile | null;
+  cloudBusy: boolean;
+  cloudError: string | null;
+  signInCloud(name: string): Promise<void>;
+  updateCloudName(name: string): Promise<void>;
+  signOutCloud(): Promise<void>;
   createRoom(name: string): Promise<void>;
   joinRoom(code: string, name: string): Promise<void>;
   /** Retry restoring the saved session, e.g. after a network failure. */
@@ -103,6 +118,10 @@ export function useOnlineGame(options: OnlineGameOptions = {}): OnlineGameContro
   const [restoredExpired, setRestoredExpired] = useState(false);
   const [categories, setCategories] = useState<OnlineCategories | null>(null);
   const [savedName, setSavedName] = useState('');
+  const [cloudEnabled, setCloudEnabled] = useState<boolean | null>(null);
+  const [cloudProfile, setCloudProfile] = useState<CloudProfile | null>(null);
+  const [cloudBusy, setCloudBusy] = useState(false);
+  const [cloudError, setCloudError] = useState<string | null>(null);
 
   // Capture the deep-linked room once so clearing it later does not re-run startup.
   const initialInviteRef = useRef<string | null>(options.inviteRoomCode ?? null);
@@ -377,14 +396,18 @@ export function useOnlineGame(options: OnlineGameOptions = {}): OnlineGameContro
     let alive = true;
 
     void (async () => {
-      const [name, nextCategories, saved] = await Promise.all([
+      const [name, nextCategories, saved, persistenceStatus, cloudSession] = await Promise.all([
         loadOnlineName(),
         fetchCategoriesRequest().catch(() => null),
         loadOnlineSession(),
+        fetchPersistenceStatus().catch(() => null),
+        getActiveCloudSession().catch(() => null),
       ]);
       if (!alive) return;
 
-      setSavedName(name);
+      setCloudEnabled(persistenceStatus ? persistenceStatus.enabled : false);
+      setCloudProfile(cloudSession ? cloudSession.profile : null);
+      setSavedName(name || (cloudSession ? cloudSession.profile.displayName : ''));
       setCategories(nextCategories);
       setHasSavedSession(saved !== null);
       setSavedRoomCode(saved ? saved.roomCode : null);
@@ -449,7 +472,8 @@ export function useOnlineGame(options: OnlineGameOptions = {}): OnlineGameContro
       setRestoredExpired(false);
 
       try {
-        const response = await createRoomRequest(trimmed);
+        const cloudSession = await getActiveCloudSession().catch(() => null);
+        const response = await createRoomRequest(trimmed, undefined, cloudSession?.accessToken);
         const session: OnlineSession = {
           roomCode: response.roomCode,
           playerId: response.playerId,
@@ -487,7 +511,8 @@ export function useOnlineGame(options: OnlineGameOptions = {}): OnlineGameContro
       setRestoredExpired(false);
 
       try {
-        const response = await joinRoomRequest(trimmedCode, trimmedName);
+        const cloudSession = await getActiveCloudSession().catch(() => null);
+        const response = await joinRoomRequest(trimmedCode, trimmedName, cloudSession?.accessToken);
         const session: OnlineSession = {
           roomCode: response.roomCode,
           playerId: response.playerId,
@@ -622,6 +647,59 @@ export function useOnlineGame(options: OnlineGameOptions = {}): OnlineGameContro
     lastVersionRef.current = -1;
   }, [updateStatus]);
 
+  const signInCloud = useCallback(async (name: string) => {
+    const trimmed = name.trim();
+    if (trimmed.length < 1 || trimmed.length > 20) {
+      setCloudError('Enter a name between 1 and 20 characters first.');
+      return;
+    }
+    setCloudBusy(true);
+    setCloudError(null);
+    try {
+      const session = await signInAnonymously(trimmed);
+      await saveOnlineName(trimmed);
+      if (!mountedRef.current) return;
+      setCloudProfile(session.profile);
+      setSavedName(trimmed);
+    } catch (error) {
+      if (mountedRef.current) setCloudError(errorMessage(error));
+    } finally {
+      if (mountedRef.current) setCloudBusy(false);
+    }
+  }, []);
+
+  const updateCloudName = useCallback(async (name: string) => {
+    const trimmed = name.trim();
+    if (trimmed.length < 1 || trimmed.length > 20) {
+      setCloudError('Enter a name between 1 and 20 characters.');
+      return;
+    }
+    setCloudBusy(true);
+    setCloudError(null);
+    try {
+      const session = await updateCloudDisplayName(trimmed);
+      await saveOnlineName(trimmed);
+      if (!mountedRef.current) return;
+      setCloudProfile(session.profile);
+      setSavedName(trimmed);
+    } catch (error) {
+      if (mountedRef.current) setCloudError(errorMessage(error));
+    } finally {
+      if (mountedRef.current) setCloudBusy(false);
+    }
+  }, []);
+
+  const signOutCloud = useCallback(async () => {
+    setCloudBusy(true);
+    setCloudError(null);
+    try {
+      await signOutCloudRequest();
+      if (mountedRef.current) setCloudProfile(null);
+    } finally {
+      if (mountedRef.current) setCloudBusy(false);
+    }
+  }, []);
+
   return {
     ready,
     hasSavedSession,
@@ -635,6 +713,13 @@ export function useOnlineGame(options: OnlineGameOptions = {}): OnlineGameContro
     restoredExpired,
     categories,
     savedName,
+    cloudEnabled,
+    cloudProfile,
+    cloudBusy,
+    cloudError,
+    signInCloud,
+    updateCloudName,
+    signOutCloud,
     createRoom,
     joinRoom,
     resume,

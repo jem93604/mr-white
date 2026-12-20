@@ -86,7 +86,7 @@ public class RoomManager
         _randomSeed = randomSeed;
     }
 
-    public RoomJoinResult CreateRoom(string? name, Settings? settings)
+    public RoomJoinResult CreateRoom(string? name, Settings? settings, string? accountId = null)
     {
         string cleanName = ValidateName(name);
         Settings chosenSettings = settings == null ? Defaults.CreateSettings() : settings;
@@ -96,7 +96,7 @@ public class RoomManager
         Random random = _randomSeed == null ? new Random() : new Random(_randomSeed.Value);
         GameRoom room = new GameRoom(code, chosenSettings, random, DateTimeOffset.UtcNow);
 
-        RoomPlayer host = room.AddPlayer(cleanName, true);
+        RoomPlayer host = room.AddPlayer(cleanName, true, accountId);
         room.HostPlayerId = host.Id;
         room.MarkChanged();
 
@@ -111,7 +111,7 @@ public class RoomManager
         return new RoomJoinResult(room, host, view);
     }
 
-    public RoomJoinResult Join(string? code, string? name)
+    public RoomJoinResult Join(string? code, string? name, string? accountId = null)
     {
         GameRoom room = RequireRoom(code);
         string cleanName = ValidateName(name);
@@ -127,11 +127,23 @@ public class RoomManager
                 throw new GameException(409, "Room is full.");
             }
 
-            RoomPlayer player = room.AddPlayer(cleanName, false);
+            RoomPlayer player = room.AddPlayer(cleanName, false, accountId);
             room.MarkChanged();
             PlayerView view = room.BuildView(player);
             return new RoomJoinResult(room, player, view);
         }
+    }
+
+    public bool RestoreRoom(RoomSnapshot snapshot)
+    {
+        if (string.IsNullOrWhiteSpace(snapshot.Code) || snapshot.Players.Count == 0)
+        {
+            return false;
+        }
+        string code = snapshot.Code.Trim().ToUpperInvariant();
+        Random random = _randomSeed == null ? new Random() : new Random(_randomSeed.Value);
+        GameRoom room = GameRoom.FromSnapshot(snapshot, random);
+        return _rooms.TryAdd(code, room);
     }
 
     public PlayerView GetState(string? code, string? token)
@@ -322,7 +334,12 @@ public class RoomManager
     // The time values are passed in so tests can use fixed clock times.
     public int RemoveIdleRooms(DateTimeOffset now, TimeSpan emptyGrace, TimeSpan idleLimit)
     {
-        int removed = 0;
+        return RemoveIdleRoomCodes(now, emptyGrace, idleLimit).Count;
+    }
+
+    public List<string> RemoveIdleRoomCodes(DateTimeOffset now, TimeSpan emptyGrace, TimeSpan idleLimit)
+    {
+        List<string> removedCodes = new List<string>();
 
         foreach (KeyValuePair<string, GameRoom> pair in _rooms)
         {
@@ -354,7 +371,7 @@ public class RoomManager
 
             if (shouldRemove && _rooms.TryRemove(pair.Key, out _))
             {
-                removed = removed + 1;
+                removedCodes.Add(pair.Key);
 
                 // Also forget any connection mappings that pointed at this room.
                 foreach (KeyValuePair<string, RoomConnection> connection in _connections)
@@ -367,7 +384,7 @@ public class RoomManager
             }
         }
 
-        return removed;
+        return removedCodes;
     }
 
     private GameRoom RequireRoom(string? code)

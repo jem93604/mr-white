@@ -16,6 +16,8 @@ interface LobbyScreenProps {
   onRename: (playerId: string, name: string) => RenameResult;
   onDeal: () => void;
   onBack: () => void;
+  onBackupToCloud?: () => Promise<string>;
+  onRestoreFromCloud?: () => Promise<string>;
 }
 
 type CountKey = 'playerCount' | 'undercoverCount' | 'mrWhiteCount';
@@ -33,11 +35,22 @@ const STEPPERS: StepperDef[] = [
   { key: 'mrWhiteCount', label: 'Mr. White', min: 0, max: LIMITS.maxMrWhite },
 ];
 
-export function LobbyScreen({ roster, settings, onChangeSettings, onRename, onDeal, onBack }: LobbyScreenProps) {
+export function LobbyScreen({
+  roster,
+  settings,
+  onChangeSettings,
+  onRename,
+  onDeal,
+  onBack,
+  onBackupToCloud,
+  onRestoreFromCloud,
+}: LobbyScreenProps) {
   const [editingId, setEditingId] = useState<string | null>(null);
   const [draft, setDraft] = useState('');
   const [renameError, setRenameError] = useState('');
   const [shakeTarget, setShakeTarget] = useState<string | null>(null);
+  const [backupBusy, setBackupBusy] = useState<'save' | 'restore' | null>(null);
+  const [backupMessage, setBackupMessage] = useState<{ kind: 'ok' | 'error'; text: string } | null>(null);
   const shakeTimer = useRef<number | undefined>(undefined);
   const inputRef = useRef<HTMLInputElement | null>(null);
   const renameShake = useShake();
@@ -110,6 +123,24 @@ export function LobbyScreen({ roster, settings, onChangeSettings, onRename, onDe
     if (key === 'playerCount') return civilians > 0 ? `${civilians} Civilian${civilians === 1 ? '' : 's'}` : 'Too many special roles';
     if (key === 'undercoverCount') return 'Gets a similar word';
     return 'Gets no word';
+  };
+
+  const runBackup = async (kind: 'save' | 'restore') => {
+    const action = kind === 'save' ? onBackupToCloud : onRestoreFromCloud;
+    if (!action || backupBusy) return;
+    setBackupBusy(kind);
+    setBackupMessage(null);
+    try {
+      const text = await action();
+      setBackupMessage({ kind: 'ok', text });
+    } catch (err) {
+      setBackupMessage({
+        kind: 'error',
+        text: err instanceof Error ? err.message : 'Cloud backup failed.',
+      });
+    } finally {
+      setBackupBusy(null);
+    }
   };
 
   return (
@@ -239,6 +270,49 @@ export function LobbyScreen({ roster, settings, onChangeSettings, onRename, onDe
           Deal the words
         </GameButton>
       </div>
+
+      {(onBackupToCloud || onRestoreFromCloud) && (
+        <section className="lobby-section cloud-backup" aria-label="Cloud backup">
+          <div className="section-head">
+            <h2 className="section-title">Cloud backup</h2>
+            <span className="section-hint">Optional Supabase sync</span>
+          </div>
+          <div className="cloud-backup__actions">
+            {onBackupToCloud && (
+              <GameButton
+                variant="secondary"
+                size="sm"
+                full
+                disabled={backupBusy !== null}
+                onClick={() => void runBackup('save')}
+                data-testid="lobby-backup-save-btn"
+              >
+                {backupBusy === 'save' ? 'Backing up…' : 'Back up now'}
+              </GameButton>
+            )}
+            {onRestoreFromCloud && (
+              <GameButton
+                variant="secondary"
+                size="sm"
+                full
+                disabled={backupBusy !== null}
+                onClick={() => void runBackup('restore')}
+                data-testid="lobby-backup-restore-btn"
+              >
+                {backupBusy === 'restore' ? 'Restoring…' : 'Restore backup'}
+              </GameButton>
+            )}
+          </div>
+          {backupMessage && (
+            <p
+              className={`cloud-backup__status ${backupMessage.kind === 'error' ? 'is-error' : ''}`}
+              role="status"
+            >
+              {backupMessage.text}
+            </p>
+          )}
+        </section>
+      )}
 
       {editingPlayer && (
         <div className="sheet-backdrop" onClick={closeRename}>

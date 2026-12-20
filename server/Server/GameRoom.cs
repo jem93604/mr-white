@@ -45,6 +45,9 @@ public class GameRoom
     public Dictionary<string, int> SessionScores { get; } = new Dictionary<string, int>();
     public int GamesPlayed { get; private set; }
 
+    // Set when a game finishes so the persistence layer can record it once.
+    private CompletedMatchRecord? _pendingCompletedMatch;
+
     // Touched on every successful change. The cleanup service uses it to find idle rooms.
     public DateTimeOffset LastActivityAt { get; set; }
 
@@ -65,11 +68,12 @@ public class GameRoom
         LastActivityAt = DateTimeOffset.UtcNow;
     }
 
-    public RoomPlayer AddPlayer(string name, bool isHost)
+    public RoomPlayer AddPlayer(string name, bool isHost, string? accountId = null)
     {
         RoomPlayer player = new RoomPlayer();
         player.Name = name;
         player.IsHost = isHost;
+        player.AccountId = string.IsNullOrWhiteSpace(accountId) ? null : accountId.Trim();
         Players.Add(player);
         return player;
     }
@@ -455,14 +459,219 @@ public class GameRoom
             return;
         }
 
-        foreach (RoundEntry entry in VotingRules.WinEntries(Deal, Win))
+        List<RoundEntry> entries = VotingRules.WinEntries(Deal, Win);
+        CompletedMatchRecord match = new CompletedMatchRecord
+        {
+            Id = Guid.NewGuid().ToString(),
+            RoomCode = Code,
+            PlayedAt = DateTimeOffset.UtcNow,
+            Outcome = ViewText.OutcomeText(Win.Outcome),
+            Reason = ViewText.ReasonText(Win.Reason),
+            CivilianWord = Deal.CivilianWord,
+            UndercoverWord = Deal.UndercoverWord,
+            Category = Deal.Category,
+            PlayerCount = Players.Count,
+        };
+
+        foreach (RoundEntry entry in entries)
         {
             if (!SessionScores.TryGetValue(entry.PlayerId, out int current))
             {
                 current = 0;
             }
             SessionScores[entry.PlayerId] = current + entry.Points;
+
+            RoomPlayer? player = FindPlayerById(entry.PlayerId);
+            if (player != null)
+            {
+                match.Entries.Add(new CompletedMatchEntryRecord
+                {
+                    Id = Guid.NewGuid().ToString(),
+                    AccountId = player.AccountId,
+                    PlayerName = player.Name,
+                    Role = ViewText.RoleText(entry.Role),
+                    Points = entry.Points,
+                    Won = entry.Points > 0,
+                });
+            }
         }
+
+        _pendingCompletedMatch = match;
+    }
+
+    // Pops the just-finished match record so it is persisted at most once.
+    public CompletedMatchRecord? TakeCompletedMatch()
+    {
+        CompletedMatchRecord? match = _pendingCompletedMatch;
+        _pendingCompletedMatch = null;
+        return match;
+    }
+
+    public RoomSnapshot ToSnapshot()
+    {
+        RoomSnapshot snapshot = new RoomSnapshot
+        {
+            Code = Code,
+            Version = Version,
+            HostPlayerId = HostPlayerId,
+            Settings = new Settings
+            {
+                PlayerCount = Settings.PlayerCount,
+                UndercoverCount = Settings.UndercoverCount,
+                MrWhiteCount = Settings.MrWhiteCount,
+                Category = Settings.Category,
+            },
+            Phase = Phase,
+            RoundNumber = RoundNumber,
+            EliminatedIds = new List<string>(EliminatedIds),
+            StarterId = StarterId,
+            Votes = new Dictionary<string, string>(Votes),
+            RevoteCandidateIds = new List<string>(RevoteCandidateIds),
+            EliminatedPlayerId = EliminatedPlayerId,
+            EliminatedRole = EliminatedRole,
+            UsedKeys = new List<string>(UsedKeys),
+            SessionScores = new Dictionary<string, int>(SessionScores),
+            GamesPlayed = GamesPlayed,
+            LastActivityAt = LastActivityAt,
+        };
+
+        foreach (RoomPlayer player in Players)
+        {
+            snapshot.Players.Add(new RoomPlayerSnapshot
+            {
+                Id = player.Id,
+                Token = player.Token,
+                Name = player.Name,
+                AccountId = player.AccountId,
+                IsHost = player.IsHost,
+                IsAlive = player.IsAlive,
+                HasSeenCard = player.HasSeenCard,
+            });
+        }
+
+        if (Deal != null)
+        {
+            DealSnapshot dealSnapshot = new DealSnapshot
+            {
+                PlayerIds = new List<string>(Deal.PlayerIds),
+                CivilianWord = Deal.CivilianWord,
+                UndercoverWord = Deal.UndercoverWord,
+                PairKey = Deal.PairKey,
+                Category = Deal.Category,
+                StarterId = Deal.StarterId,
+                UsedKeys = new List<string>(Deal.UsedKeys),
+            };
+            foreach (RoleAssignment assignment in Deal.Roles)
+            {
+                dealSnapshot.Roles.Add(new RoleAssignmentSnapshot
+                {
+                    PlayerId = assignment.PlayerId,
+                    Role = assignment.Role,
+                });
+            }
+            snapshot.Deal = dealSnapshot;
+        }
+
+        if (Win != null)
+        {
+            snapshot.Win = new WinSnapshot
+            {
+                Outcome = Win.Outcome,
+                Reason = Win.Reason,
+                Points = new Dictionary<string, int>(Win.Points),
+            };
+        }
+
+        return snapshot;
+    }
+
+    public static GameRoom FromSnapshot(RoomSnapshot snapshot, Random random)
+    {
+        Settings settings = new Settings
+        {
+            PlayerCount = snapshot.Settings.PlayerCount,
+            UndercoverCount = snapshot.Settings.UndercoverCount,
+            MrWhiteCount = snapshot.Settings.MrWhiteCount,
+            Category = snapshot.Settings.Category,
+        };
+
+        GameRoom room = new GameRoom(snapshot.Code, settings, random, snapshot.LastActivityAt);
+        room.Version = snapshot.Version;
+        room.HostPlayerId = snapshot.HostPlayerId;
+        room.Phase = snapshot.Phase;
+        room.RoundNumber = snapshot.RoundNumber;
+        room.StarterId = snapshot.StarterId;
+        room.EliminatedPlayerId = snapshot.EliminatedPlayerId;
+        room.EliminatedRole = snapshot.EliminatedRole;
+        room.GamesPlayed = snapshot.GamesPlayed;
+        room.UsedKeys = new List<string>(snapshot.UsedKeys);
+
+        foreach (RoomPlayerSnapshot playerSnapshot in snapshot.Players)
+        {
+            room.Players.Add(new RoomPlayer
+            {
+                Id = playerSnapshot.Id,
+                Token = playerSnapshot.Token,
+                Name = playerSnapshot.Name,
+                AccountId = playerSnapshot.AccountId,
+                IsHost = playerSnapshot.IsHost,
+                IsAlive = playerSnapshot.IsAlive,
+                HasSeenCard = playerSnapshot.HasSeenCard,
+            });
+        }
+
+        foreach (string id in snapshot.EliminatedIds)
+        {
+            room.EliminatedIds.Add(id);
+        }
+        foreach (KeyValuePair<string, string> vote in snapshot.Votes)
+        {
+            room.Votes[vote.Key] = vote.Value;
+        }
+        foreach (string id in snapshot.RevoteCandidateIds)
+        {
+            room.RevoteCandidateIds.Add(id);
+        }
+        foreach (KeyValuePair<string, int> score in snapshot.SessionScores)
+        {
+            room.SessionScores[score.Key] = score.Value;
+        }
+
+        if (snapshot.Deal != null)
+        {
+            Deal deal = new Deal
+            {
+                PlayerIds = new List<string>(snapshot.Deal.PlayerIds),
+                CivilianWord = snapshot.Deal.CivilianWord,
+                UndercoverWord = snapshot.Deal.UndercoverWord,
+                PairKey = snapshot.Deal.PairKey,
+                Category = snapshot.Deal.Category,
+                StarterId = snapshot.Deal.StarterId,
+                UsedKeys = new List<string>(snapshot.Deal.UsedKeys),
+            };
+            foreach (RoleAssignmentSnapshot assignment in snapshot.Deal.Roles)
+            {
+                deal.Roles.Add(new RoleAssignment
+                {
+                    PlayerId = assignment.PlayerId,
+                    Role = assignment.Role,
+                });
+            }
+            room.Deal = deal;
+        }
+
+        if (snapshot.Win != null)
+        {
+            room.Win = new WinState
+            {
+                Outcome = snapshot.Win.Outcome,
+                Reason = snapshot.Win.Reason,
+                Points = new Dictionary<string, int>(snapshot.Win.Points),
+            };
+        }
+
+        room.LastActivityAt = snapshot.LastActivityAt;
+        return room;
     }
 
     private void StartNextRound()

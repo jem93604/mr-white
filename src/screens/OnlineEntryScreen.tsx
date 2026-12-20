@@ -216,6 +216,75 @@ export function OnlineEntryScreen({
         </>
       )}
 
+      <section className="online-panel cloud-account" data-testid="online-cloud-card" aria-label="Cloud profile">
+        <div className="cloud-account__head">
+          <span className="kicker">Cloud profile</span>
+          {controller.cloudProfile ? (
+            <span className="online-badge cloud-account__badge">Synced</span>
+          ) : controller.cloudEnabled === false ? (
+            <span className="cloud-account__status">Offline server</span>
+          ) : (
+            <span className="cloud-account__status">Optional</span>
+          )}
+        </div>
+
+        {controller.cloudError && (
+          <p className="online-error" role="alert">
+            {controller.cloudError}
+          </p>
+        )}
+
+        {controller.cloudProfile ? (
+          <div className="cloud-account__signed-in">
+            <p className="cloud-account__desc">
+              Signed in as <strong>{controller.cloudProfile.displayName}</strong>. Online wins link to your persistent profile.
+            </p>
+            <div className="cloud-account__actions">
+              <GameButton
+                variant="secondary"
+                size="sm"
+                full
+                disabled={controller.cloudBusy || !name.trim() || name.trim() === controller.cloudProfile.displayName}
+                onClick={() => void controller.updateCloudName(name)}
+                data-testid="cloud-rename-btn"
+              >
+                {controller.cloudBusy ? 'Saving…' : 'Sync name'}
+              </GameButton>
+              <GameButton
+                variant="secondary"
+                size="sm"
+                full
+                disabled={controller.cloudBusy}
+                onClick={() => void controller.signOutCloud()}
+                data-testid="cloud-signout-btn"
+              >
+                Sign out
+              </GameButton>
+            </div>
+          </div>
+        ) : controller.cloudEnabled ? (
+          <div className="cloud-account__signed-out">
+            <p className="cloud-account__desc">
+              Enable a guest cloud profile to keep your online leaderboard stats and back up local games.
+            </p>
+            <GameButton
+              variant="mint"
+              size="sm"
+              full
+              disabled={controller.cloudBusy}
+              onClick={() => void controller.signInCloud(name || 'Agent')}
+              data-testid="cloud-signin-btn"
+            >
+              {controller.cloudBusy ? 'Connecting…' : 'Enable cloud profile'}
+            </GameButton>
+          </div>
+        ) : (
+          <p className="cloud-account__desc">
+            Cloud sync is not configured on this server yet. You can still play online rooms normally.
+          </p>
+        )}
+      </section>
+
       <p className="online-entry__footnote">One room code. One secret word each. No peeking.</p>
     </div>
   );

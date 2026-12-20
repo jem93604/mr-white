@@ -71,12 +71,13 @@ function parseJson<T>(text: string, status: number): T {
  * errors at the UI.
  */
 export async function apiRequest<T>(
-  method: 'GET' | 'POST',
+  method: 'GET' | 'POST' | 'PUT',
   path: string,
-  options: { token?: string; body?: unknown } = {},
+  options: { token?: string; bearerToken?: string; body?: unknown } = {},
 ): Promise<T> {
   const headers: Record<string, string> = {};
   if (options.token) headers['X-Player-Token'] = options.token;
+  if (options.bearerToken) headers.Authorization = `Bearer ${options.bearerToken}`;
   if (options.body !== undefined) headers['Content-Type'] = 'application/json';
 
   let response: Response;
@@ -123,20 +124,22 @@ export async function fetchCategories(): Promise<OnlineCategories> {
 export async function createRoom(
   name: string,
   settings?: OnlineSettings,
+  bearerToken?: string,
 ): Promise<OnlineMembershipResponse> {
   const body: { name: string; settings?: OnlineSettings } = { name };
   if (settings) body.settings = settings;
-  return apiRequest<OnlineMembershipResponse>('POST', '/api/rooms', { body });
+  return apiRequest<OnlineMembershipResponse>('POST', '/api/rooms', { body, bearerToken });
 }
 
 export async function joinRoom(
   roomCode: string,
   name: string,
+  bearerToken?: string,
 ): Promise<OnlineMembershipResponse> {
   return apiRequest<OnlineMembershipResponse>(
     'POST',
     `/api/rooms/${encodeURIComponent(roomCode)}/join`,
-    { body: { name } },
+    { body: { name }, bearerToken },
   );
 }
 

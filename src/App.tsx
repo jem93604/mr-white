@@ -21,6 +21,12 @@ import { PassScreen } from './screens/PassScreen';
 import { ResultScreen } from './screens/ResultScreen';
 import { TitleScreen } from './screens/TitleScreen';
 import { VoteScreen } from './screens/VoteScreen';
+import {
+  downloadOfflineBackup,
+  getActiveCloudSession,
+  signInAnonymously,
+  uploadOfflineBackup,
+} from './online/cloudApi';
 import { parseInviteRoomCode } from './online/onlineLogic';
 import { hasOnlineSession as hasSavedOnlineSession } from './online/onlineStorage';
 
@@ -313,6 +319,51 @@ export default function App() {
     await persistence.saveRounds(next);
   };
 
+  /* ── Optional cloud backup for offline pass-and-play ─────────────── */
+  const handleBackupToCloud = async (): Promise<string> => {
+    let session = await getActiveCloudSession();
+    if (!session) {
+      session = await signInAnonymously(roster[0]?.name || 'Agent');
+    }
+    const saved = await uploadOfflineBackup({
+      schemaVersion: persistence.SCHEMA_VERSION,
+      players: roster,
+      settings,
+      rounds,
+      usedWords: usedKeys,
+    });
+    const stamp = saved.updatedAt ? new Date(saved.updatedAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : 'just now';
+    return `Backed up ${rounds.length} round${rounds.length === 1 ? '' : 's'} (${stamp}).`;
+  };
+
+  const handleRestoreFromCloud = async (): Promise<string> => {
+    const backup = await downloadOfflineBackup();
+    if (!backup.exists) {
+      return 'No cloud backup found for this profile yet.';
+    }
+    const version = backup.schemaVersion > 0 ? backup.schemaVersion : persistence.SCHEMA_VERSION;
+    const restoredSettings = persistence.sanitizeSettings({ schemaVersion: version, data: backup.settings });
+    const restoredPlayers = ensureRoster(
+      persistence.sanitizePlayers({ schemaVersion: version, data: backup.players }),
+      restoredSettings.playerCount,
+    );
+    const restoredRounds = persistence.sanitizeRounds({ schemaVersion: version, data: backup.rounds });
+    const restoredUsed = persistence.sanitizeUsedWords({ schemaVersion: version, data: backup.usedWords });
+
+    setSettings(restoredSettings);
+    setRoster(restoredPlayers);
+    setRounds(restoredRounds);
+    setUsedKeys(restoredUsed);
+
+    await Promise.all([
+      persistence.saveSettings(restoredSettings),
+      persistence.savePlayers(restoredPlayers),
+      persistence.saveRounds(restoredRounds),
+      persistence.saveUsedWords(restoredUsed),
+    ]);
+    return `Restored ${restoredRounds.length} round${restoredRounds.length === 1 ? '' : 's'} and ${restoredPlayers.length} players.`;
+  };
+
   /* ── Phone behaviour: back button + hide when backgrounded ───────── */
   const handleBack = useCallback(() => {
     if (screen === 'pass' && game) {
@@ -471,6 +522,8 @@ export default function App() {
         onRename={handleRename}
         onDeal={beginRound}
         onBack={() => setScreen('title')}
+        onBackupToCloud={handleBackupToCloud}
+        onRestoreFromCloud={handleRestoreFromCloud}
       />
     );
   } else if (screen === 'pass' && game) {

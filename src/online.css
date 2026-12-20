@@ -1176,3 +1176,47 @@
   background: var(--yellow);
   color: var(--ink);
 }
+
+/* ── Cloud profile (Supabase Auth) ───────────────────────────────── */
+.cloud-account {
+  gap: 8px;
+}
+
+.cloud-account__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.cloud-account__status {
+  font-size: 11px;
+  font-weight: 800;
+  color: var(--muted);
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+}
+
+.cloud-account__badge {
+  background: var(--mint);
+}
+
+.cloud-account__desc {
+  margin: 0;
+  font-size: 12.5px;
+  line-height: 1.35;
+  color: var(--lavender);
+}
+
+.cloud-account__signed-in,
+.cloud-account__signed-out {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.cloud-account__actions {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}

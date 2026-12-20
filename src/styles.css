@@ -2880,3 +2880,36 @@ input {
     transform: translateX(-50%) rotate(-8deg);
   }
 }
+
+/* ── Cloud backup & global leaderboard helpers ───────────────────── */
+.leaderboard-refresh {
+  display: flex;
+  justify-content: center;
+  margin-bottom: 10px;
+}
+
+.cloud-backup {
+  margin-top: 8px;
+  padding: 12px 14px;
+  border: 2.5px solid var(--ink);
+  border-radius: 18px;
+  background: var(--panel);
+}
+
+.cloud-backup__actions {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+  margin-top: 8px;
+}
+
+.cloud-backup__status {
+  margin: 8px 0 0;
+  font-size: 12.5px;
+  font-weight: 700;
+  color: var(--mint);
+}
+
+.cloud-backup__status.is-error {
+  color: var(--coral);
+}

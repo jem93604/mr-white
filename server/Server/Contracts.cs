@@ -93,6 +93,32 @@ public static class RequestTokens
         }
         return value.Trim();
     }
+
+    public static string? ReadOptionalBearer(HttpRequest request)
+    {
+        string header = request.Headers.Authorization.ToString();
+        if (string.IsNullOrWhiteSpace(header))
+        {
+            return null;
+        }
+        const string prefix = "Bearer ";
+        if (!header.StartsWith(prefix, StringComparison.OrdinalIgnoreCase))
+        {
+            return null;
+        }
+        string token = header.Substring(prefix.Length).Trim();
+        return token.Length > 0 ? token : null;
+    }
+
+    public static string ReadBearer(HttpRequest request)
+    {
+        string? token = ReadOptionalBearer(request);
+        if (string.IsNullOrWhiteSpace(token))
+        {
+            throw new GameException(401, "Missing cloud session token.");
+        }
+        return token;
+    }
 }
 
 // Converts the JSON settings body into a GameCore Settings object.

@@ -1,5 +1,5 @@
 // Builds the ASP.NET Core server: JSON REST endpoints, SignalR hub, CORS,
-// rate limiting, static files and the background room cleanup service.
+// rate limiting, static files, optional Supabase persistence, and background services.
 
 using System.Text.Json;
 using Microsoft.AspNetCore.HttpOverrides;
@@ -32,6 +32,17 @@ if (allowedOrigins.Count == 0)
 builder.Services.Configure<RoomCleanupOptions>(builder.Configuration.GetSection("RoomCleanup"));
 builder.Services.Configure<RateLimitsOptions>(builder.Configuration.GetSection("RateLimits"));
 
+SupabaseOptions supabaseOptions = SupabaseOptions.LoadFrom(builder.Configuration);
+builder.Services.AddSingleton(supabaseOptions);
+if (supabaseOptions.IsConfigured)
+{
+    builder.Services.AddHttpClient<IPersistenceStore, SupabasePersistenceStore>();
+}
+else
+{
+    builder.Services.AddSingleton<IPersistenceStore, NullPersistenceStore>();
+}
+
 // Trust X-Forwarded-For / X-Forwarded-Proto from the hosting platform's reverse proxy
 // so rate limiting partitions by real client IP instead of the proxy address.
 builder.Services.Configure<ForwardedHeadersOptions>(options =>
@@ -45,6 +56,8 @@ builder.Services.Configure<ForwardedHeadersOptions>(options =>
 // A singleton means every request and every hub connection shares the same rooms.
 builder.Services.AddSingleton<RoomManager>(_ => new RoomManager());
 builder.Services.AddSingleton<StatePublisher>();
+builder.Services.AddSingleton<RoomPersistenceHelper>();
+builder.Services.AddHostedService<RoomRestoreService>();
 builder.Services.AddHostedService<RoomCleanupService>();
 
 builder.Services.AddSignalR().AddJsonProtocol(options =>
@@ -97,6 +110,11 @@ app.UseRateLimiter();
 
 app.MapGet("/api/health", () => Results.Ok(new HealthResponse()));
 
+app.MapGet("/api/persistence/status", (IPersistenceStore store) => Results.Ok(new PersistenceStatusResponse
+{
+    Enabled = store.IsEnabled,
+}));
+
 // Lets a client fill its category picker without hardcoding the word list.
 app.MapGet("/api/categories", () => Results.Ok(new CategoriesResponse
 {
@@ -104,16 +122,127 @@ app.MapGet("/api/categories", () => Results.Ok(new CategoriesResponse
     AllCategory = Limits.AllCategory,
 }));
 
-app.MapPost("/api/rooms", (CreateRoomRequest? body, RoomManager rooms) =>
+// ---- Auth & profile endpoints (Supabase GoTrue + profiles) -----------------
+
+app.MapPost("/api/auth/anonymous", async (AnonymousAuthRequest? body, IPersistenceStore store, CancellationToken ct) =>
 {
+    string displayName = ValidateDisplayName(body == null ? null : body.DisplayName);
+    AuthSessionResponse session = await store.CreateAnonymousAccountAsync(displayName, ct);
+    return Results.Ok(session);
+}).RequireRateLimiting("join");
+
+app.MapPost("/api/auth/refresh", async (RefreshTokenRequest? body, IPersistenceStore store, CancellationToken ct) =>
+{
+    string refreshToken = (body == null || body.RefreshToken == null) ? string.Empty : body.RefreshToken.Trim();
+    if (refreshToken.Length == 0)
+    {
+        throw new GameException(400, "Missing refresh token.");
+    }
+    AuthSessionResponse session = await store.RefreshSessionAsync(refreshToken, ct);
+    return Results.Ok(session);
+}).RequireRateLimiting("join");
+
+app.MapGet("/api/auth/me", async (HttpRequest request, IPersistenceStore store, CancellationToken ct) =>
+{
+    if (!store.IsEnabled)
+    {
+        throw new GameException(503, "Cloud persistence is not configured on this server.");
+    }
+    string token = RequestTokens.ReadBearer(request);
+    ProfileView? profile = await store.GetProfileFromTokenAsync(token, ct);
+    if (profile == null)
+    {
+        throw new GameException(401, "Invalid or expired cloud session.");
+    }
+    return Results.Ok(profile);
+}).RequireRateLimiting("command");
+
+app.MapPost("/api/auth/profile", async (UpdateProfileRequest? body, HttpRequest request, IPersistenceStore store, CancellationToken ct) =>
+{
+    string token = RequestTokens.ReadBearer(request);
+    string displayName = ValidateDisplayName(body == null ? null : body.DisplayName);
+    ProfileView profile = await store.UpdateDisplayNameAsync(token, displayName, ct);
+    return Results.Ok(profile);
+}).RequireRateLimiting("command");
+
+// ---- Global leaderboard & match history ------------------------------------
+
+app.MapGet("/api/leaderboard", async (int? limit, IPersistenceStore store, CancellationToken ct) =>
+{
+    if (!store.IsEnabled)
+    {
+        return Results.Ok(new LeaderboardResponse { Enabled = false });
+    }
+    int size = Math.Clamp(limit ?? 50, 1, 200);
+    List<LeaderboardEntryView> entries = await store.GetLeaderboardAsync(size, ct);
+    return Results.Ok(new LeaderboardResponse { Enabled = true, Entries = entries });
+}).RequireRateLimiting("command");
+
+app.MapGet("/api/matches", async (int? limit, IPersistenceStore store, CancellationToken ct) =>
+{
+    if (!store.IsEnabled)
+    {
+        return Results.Ok(new MatchHistoryResponse { Enabled = false });
+    }
+    int size = Math.Clamp(limit ?? 30, 1, 100);
+    List<MatchHistoryItemView> matches = await store.GetRecentMatchesAsync(size, ct);
+    return Results.Ok(new MatchHistoryResponse { Enabled = true, Matches = matches });
+}).RequireRateLimiting("command");
+
+// ---- Offline pass-and-play cloud backup ------------------------------------
+
+app.MapGet("/api/backup", async (HttpRequest request, IPersistenceStore store, CancellationToken ct) =>
+{
+    if (!store.IsEnabled)
+    {
+        throw new GameException(503, "Cloud persistence is not configured on this server.");
+    }
+    string token = RequestTokens.ReadBearer(request);
+    ProfileView? profile = await store.GetProfileFromTokenAsync(token, ct);
+    if (profile == null)
+    {
+        throw new GameException(401, "Invalid or expired cloud session.");
+    }
+    OfflineBackupResponse backup = await store.LoadOfflineBackupAsync(profile.Id, ct);
+    return Results.Ok(backup);
+}).RequireRateLimiting("command");
+
+app.MapPut("/api/backup", async (OfflineBackupPayload? body, HttpRequest request, IPersistenceStore store, CancellationToken ct) =>
+{
+    if (!store.IsEnabled)
+    {
+        throw new GameException(503, "Cloud persistence is not configured on this server.");
+    }
+    if (body == null)
+    {
+        throw new GameException(400, "Missing backup payload.");
+    }
+    string token = RequestTokens.ReadBearer(request);
+    ProfileView? profile = await store.GetProfileFromTokenAsync(token, ct);
+    if (profile == null)
+    {
+        throw new GameException(401, "Invalid or expired cloud session.");
+    }
+    OfflineBackupResponse saved = await store.SaveOfflineBackupAsync(profile.Id, body, ct);
+    return Results.Ok(saved);
+}).RequireRateLimiting("command");
+
+// ---- Online rooms ----------------------------------------------------------
+
+app.MapPost("/api/rooms", async (CreateRoomRequest? body, HttpRequest request, RoomManager rooms, IPersistenceStore store, RoomPersistenceHelper persistence, CancellationToken ct) =>
+{
+    string? accountId = await ResolveOptionalAccountId(request, store, ct);
     Settings? settings = SettingsMapper.ToSettings(body == null ? null : body.Settings);
-    RoomJoinResult result = rooms.CreateRoom(body == null ? null : body.Name, settings);
+    RoomJoinResult result = rooms.CreateRoom(body == null ? null : body.Name, settings, accountId);
+    await persistence.PersistRoomAsync(result.Room, ct);
     return Results.Created("/api/rooms/" + result.Room.Code, MakeJoinResponse(result));
 }).RequireRateLimiting("create");
 
-app.MapPost("/api/rooms/{code}/join", (string code, JoinRoomRequest? body, RoomManager rooms) =>
+app.MapPost("/api/rooms/{code}/join", async (string code, JoinRoomRequest? body, HttpRequest request, RoomManager rooms, IPersistenceStore store, RoomPersistenceHelper persistence, CancellationToken ct) =>
 {
-    RoomJoinResult result = rooms.Join(code, body == null ? null : body.Name);
+    string? accountId = await ResolveOptionalAccountId(request, store, ct);
+    RoomJoinResult result = rooms.Join(code, body == null ? null : body.Name, accountId);
+    await persistence.PersistRoomAsync(result.Room, ct);
     return Results.Ok(MakeJoinResponse(result));
 }).RequireRateLimiting("join");
 
@@ -124,7 +253,7 @@ app.MapGet("/api/rooms/{code}/state", (string code, HttpRequest request, RoomMan
     return Results.Ok(view);
 }).RequireRateLimiting("command");
 
-app.MapPost("/api/rooms/{code}/settings", async (string code, SettingsBody? body, HttpRequest request, RoomManager rooms, StatePublisher publisher) =>
+app.MapPost("/api/rooms/{code}/settings", async (string code, SettingsBody? body, HttpRequest request, RoomManager rooms, StatePublisher publisher, RoomPersistenceHelper persistence, CancellationToken ct) =>
 {
     string token = RequestTokens.Read(request);
     Settings? settings = SettingsMapper.ToSettings(body == null ? null : body.Settings);
@@ -135,74 +264,83 @@ app.MapPost("/api/rooms/{code}/settings", async (string code, SettingsBody? body
 
     GameRoom room = rooms.UpdateSettings(code, token, settings);
     await publisher.PublishRoom(room);
+    await persistence.PersistRoomAsync(room, ct);
     return Results.Ok(new OkResponse());
 }).RequireRateLimiting("command");
 
-app.MapPost("/api/rooms/{code}/start", async (string code, HttpRequest request, RoomManager rooms, StatePublisher publisher) =>
+app.MapPost("/api/rooms/{code}/start", async (string code, HttpRequest request, RoomManager rooms, StatePublisher publisher, RoomPersistenceHelper persistence, CancellationToken ct) =>
 {
     string token = RequestTokens.Read(request);
     GameRoom room = rooms.Start(code, token);
     await publisher.PublishRoom(room);
+    await persistence.PersistRoomAsync(room, ct);
     return Results.Ok(new OkResponse());
 }).RequireRateLimiting("command");
 
-app.MapPost("/api/rooms/{code}/card-seen", async (string code, HttpRequest request, RoomManager rooms, StatePublisher publisher) =>
+app.MapPost("/api/rooms/{code}/card-seen", async (string code, HttpRequest request, RoomManager rooms, StatePublisher publisher, RoomPersistenceHelper persistence, CancellationToken ct) =>
 {
     string token = RequestTokens.Read(request);
     GameRoom room = rooms.MarkCardSeen(code, token);
     await publisher.PublishRoom(room);
+    await persistence.PersistRoomAsync(room, ct);
     return Results.Ok(new OkResponse());
 }).RequireRateLimiting("command");
 
-app.MapPost("/api/rooms/{code}/open-voting", async (string code, HttpRequest request, RoomManager rooms, StatePublisher publisher) =>
+app.MapPost("/api/rooms/{code}/open-voting", async (string code, HttpRequest request, RoomManager rooms, StatePublisher publisher, RoomPersistenceHelper persistence, CancellationToken ct) =>
 {
     string token = RequestTokens.Read(request);
     GameRoom room = rooms.OpenVoting(code, token);
     await publisher.PublishRoom(room);
+    await persistence.PersistRoomAsync(room, ct);
     return Results.Ok(new OkResponse());
 }).RequireRateLimiting("command");
 
-app.MapPost("/api/rooms/{code}/vote", async (string code, VoteRequest? body, HttpRequest request, RoomManager rooms, StatePublisher publisher) =>
+app.MapPost("/api/rooms/{code}/vote", async (string code, VoteRequest? body, HttpRequest request, RoomManager rooms, StatePublisher publisher, RoomPersistenceHelper persistence, CancellationToken ct) =>
 {
     string token = RequestTokens.Read(request);
     string? targetId = body == null ? null : body.TargetId;
     GameRoom room = rooms.Vote(code, token, targetId);
     await publisher.PublishRoom(room);
+    await persistence.PersistRoomAsync(room, ct);
     return Results.Ok(new OkResponse());
 }).RequireRateLimiting("command");
 
-app.MapPost("/api/rooms/{code}/continue", async (string code, HttpRequest request, RoomManager rooms, StatePublisher publisher) =>
+app.MapPost("/api/rooms/{code}/continue", async (string code, HttpRequest request, RoomManager rooms, StatePublisher publisher, RoomPersistenceHelper persistence, CancellationToken ct) =>
 {
     string token = RequestTokens.Read(request);
     GameRoom room = rooms.Continue(code, token);
     await publisher.PublishRoom(room);
+    await persistence.PersistRoomAsync(room, ct);
     return Results.Ok(new OkResponse());
 }).RequireRateLimiting("command");
 
-app.MapPost("/api/rooms/{code}/guess", async (string code, GuessRequest? body, HttpRequest request, RoomManager rooms, StatePublisher publisher) =>
+app.MapPost("/api/rooms/{code}/guess", async (string code, GuessRequest? body, HttpRequest request, RoomManager rooms, StatePublisher publisher, RoomPersistenceHelper persistence, CancellationToken ct) =>
 {
     string token = RequestTokens.Read(request);
     string? guess = body == null ? null : body.Guess;
     GameRoom room = rooms.Guess(code, token, guess);
     await publisher.PublishRoom(room);
+    await persistence.PersistRoomAsync(room, ct);
     return Results.Ok(new OkResponse());
 }).RequireRateLimiting("command");
 
-app.MapPost("/api/rooms/{code}/kick", async (string code, KickRequest? body, HttpRequest request, RoomManager rooms, StatePublisher publisher) =>
+app.MapPost("/api/rooms/{code}/kick", async (string code, KickRequest? body, HttpRequest request, RoomManager rooms, StatePublisher publisher, RoomPersistenceHelper persistence, CancellationToken ct) =>
 {
     string token = RequestTokens.Read(request);
     string? targetId = body == null ? null : body.TargetId;
     KickResult result = rooms.Kick(code, token, targetId);
     await publisher.NotifyKicked(result.KickedConnectionIds, "You were removed from the room by the host.");
     await publisher.PublishRoom(result.Room);
+    await persistence.PersistRoomAsync(result.Room, ct);
     return Results.Ok(new OkResponse());
 }).RequireRateLimiting("command");
 
-app.MapPost("/api/rooms/{code}/restart", async (string code, HttpRequest request, RoomManager rooms, StatePublisher publisher) =>
+app.MapPost("/api/rooms/{code}/restart", async (string code, HttpRequest request, RoomManager rooms, StatePublisher publisher, RoomPersistenceHelper persistence, CancellationToken ct) =>
 {
     string token = RequestTokens.Read(request);
     GameRoom room = rooms.Restart(code, token);
     await publisher.PublishRoom(room);
+    await persistence.PersistRoomAsync(room, ct);
     return Results.Ok(new OkResponse());
 }).RequireRateLimiting("command");
 
@@ -220,6 +358,39 @@ static JoinResponse MakeJoinResponse(RoomJoinResult result)
     response.Token = result.Player.Token;
     response.State = result.View;
     return response;
+}
+
+static string ValidateDisplayName(string? name)
+{
+    string trimmed = (name ?? string.Empty).Trim();
+    if (trimmed.Length < 1 || trimmed.Length > Limits.MaxNameLength)
+    {
+        throw new GameException(400, "Name must be 1-20 characters.");
+    }
+    return trimmed;
+}
+
+static async Task<string?> ResolveOptionalAccountId(HttpRequest request, IPersistenceStore store, CancellationToken ct)
+{
+    if (!store.IsEnabled)
+    {
+        return null;
+    }
+    string? bearer = RequestTokens.ReadOptionalBearer(request);
+    if (string.IsNullOrWhiteSpace(bearer))
+    {
+        return null;
+    }
+    try
+    {
+        ProfileView? profile = await store.GetProfileFromTokenAsync(bearer, ct);
+        return profile == null ? null : profile.Id;
+    }
+    catch (GameException)
+    {
+        // A stale cloud token should never block someone from joining a room.
+        return null;
+    }
 }
 
 // WebApplicationFactory<Program> needs a public Program type to point at.

@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { mascot } from '../assets';
 import { Avatar } from '../components/Avatar';
 import { GameButton } from '../components/GameButton';
@@ -8,6 +8,8 @@ import { roundsNewestFirst } from '../logic/leaderboard';
 import { playerName } from '../logic/players';
 import { awardSummary, ROLE_LABELS, SCORING } from '../logic/scoring';
 import type { Player, Round } from '../logic/types';
+import { fetchOnlineMatches } from '../online/cloudApi';
+import type { OnlineMatchHistoryItem } from '../online/cloudTypes';
 
 interface HistoryScreenProps {
   rounds: Round[];
@@ -17,10 +19,37 @@ interface HistoryScreenProps {
   onBack: () => void;
 }
 
+type HistoryTab = 'local' | 'online';
+
 export function HistoryScreen({ rounds, roster, onDeleteLatest, onBack }: HistoryScreenProps) {
+  const [tab, setTab] = useState<HistoryTab>('local');
   const [expandedId, setExpandedId] = useState<string | null>(null);
   const [confirmId, setConfirmId] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const [onlineMatches, setOnlineMatches] = useState<OnlineMatchHistoryItem[]>([]);
+  const [onlineEnabled, setOnlineEnabled] = useState<boolean | null>(null);
+  const [onlineLoading, setOnlineLoading] = useState(false);
+  const [onlineError, setOnlineError] = useState<string | null>(null);
+
+  const loadOnline = useCallback(async () => {
+    setOnlineLoading(true);
+    setOnlineError(null);
+    try {
+      const response = await fetchOnlineMatches(30);
+      setOnlineEnabled(response.enabled);
+      setOnlineMatches(response.matches);
+    } catch (error) {
+      setOnlineError(error instanceof Error ? error.message : 'Could not load online matches.');
+    } finally {
+      setOnlineLoading(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    if (tab === 'online') {
+      void loadOnline();
+    }
+  }, [tab, loadOnline]);
 
   const sorted = useMemo(() => roundsNewestFirst(rounds), [rounds]);
   const latestId = sorted[0]?.id ?? null;
@@ -54,7 +83,126 @@ export function HistoryScreen({ rounds, roster, onDeleteLatest, onBack }: Histor
         </div>
       </header>
 
-      {sorted.length === 0 ? (
+      <div className="segmented" role="group" aria-label="History source">
+        <button
+          type="button"
+          className={`segmented__btn ${tab === 'local' ? 'is-active' : ''}`}
+          aria-pressed={tab === 'local'}
+          onClick={() => {
+            setTab('local');
+            setExpandedId(null);
+          }}
+        >
+          Local
+        </button>
+        <button
+          type="button"
+          className={`segmented__btn ${tab === 'online' ? 'is-active' : ''}`}
+          aria-pressed={tab === 'online'}
+          onClick={() => {
+            setTab('online');
+            setExpandedId(null);
+          }}
+          data-testid="history-online-tab"
+        >
+          Online
+        </button>
+      </div>
+
+      {tab === 'online' ? (
+        onlineLoading ? (
+          <p className="filter-note" role="status">
+            Loading online match history…
+          </p>
+        ) : onlineError ? (
+          <section className="empty-panel" aria-label="Could not load online matches">
+            <img className="empty-panel__mascot" src={mascot} alt="Mr. White holding a question mark" />
+            <div className="empty-panel__text">
+              <h2 className="empty-panel__title">Could not load matches</h2>
+              <p className="empty-panel__body">{onlineError}</p>
+              <GameButton variant="secondary" size="sm" onClick={() => void loadOnline()}>
+                Retry
+              </GameButton>
+            </div>
+          </section>
+        ) : onlineMatches.length === 0 ? (
+          <section className="empty-panel" aria-label="No online matches yet">
+            <img className="empty-panel__mascot" src={mascot} alt="Mr. White holding a question mark" />
+            <div className="empty-panel__text">
+              <h2 className="empty-panel__title">
+                {onlineEnabled === false ? 'Cloud not configured' : 'No online matches yet!'}
+              </h2>
+              <p className="empty-panel__body">
+                {onlineEnabled === false
+                  ? 'Set SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY on the server to record online games.'
+                  : 'Finish an online room game and it appears here with words, roles and points.'}
+              </p>
+            </div>
+          </section>
+        ) : (
+          <>
+            <p className="history-note">Recent completed online games across all rooms.</p>
+            <ol className="history-list">
+              {onlineMatches.map((match) => {
+                const expanded = expandedId === match.id;
+                const scoring = SCORING[match.outcome];
+                const totalPts = match.entries.reduce((sum, entry) => sum + entry.points, 0);
+                const winnerCount = match.entries.filter((entry) => entry.won).length;
+                return (
+                  <li key={match.id} className={`history-card ${expanded ? 'is-open' : ''}`}>
+                    <button
+                      type="button"
+                      className="history-card__main"
+                      onClick={() => toggle(match.id)}
+                      aria-expanded={expanded}
+                    >
+                      <span className="history-card__top">
+                        <span className="history-card__date">
+                          {formatRoundDate(match.playedAt)} · {match.roomCode}
+                        </span>
+                        <span className={`badge badge--${match.outcome}`}>{scoring.label}</span>
+                      </span>
+                      <span className="history-card__words">
+                        <span className="pair-word pair-word--civ">{match.civilianWord}</span>
+                        <span className="pair-vs">vs</span>
+                        <span className="pair-word pair-word--uc">{match.undercoverWord}</span>
+                      </span>
+                      <span className="history-card__summary">
+                        <span>
+                          {totalPts} pts to {winnerCount} {winnerCount === 1 ? 'player' : 'players'}
+                        </span>
+                        <span className="history-card__toggle">
+                          {expanded ? 'Hide' : 'Details'} <span aria-hidden="true">{expanded ? '▴' : '▾'}</span>
+                        </span>
+                      </span>
+                    </button>
+
+                    {expanded && (
+                      <div className="history-card__details">
+                        <ul className="history-entries">
+                          {match.entries.map((entry, idx) => (
+                            <li key={`${match.id}-${entry.playerName}-${idx}`} className="history-entry">
+                              <Avatar name={entry.playerName} rosterIndex={idx} size="xs" />
+                              <span className="history-entry__name">{entry.playerName}</span>
+                              <span className={`history-entry__role history-entry__role--${entry.role}`}>
+                                <RoleIcon role={entry.role} />
+                                {ROLE_LABELS[entry.role]}
+                              </span>
+                              <span className={`history-entry__points ${entry.points > 0 ? 'is-win' : ''}`}>
+                                {entry.points > 0 ? `+${entry.points}` : '0'}
+                              </span>
+                            </li>
+                          ))}
+                        </ul>
+                      </div>
+                    )}
+                  </li>
+                );
+              })}
+            </ol>
+          </>
+        )
+      ) : sorted.length === 0 ? (
         <section className="empty-panel" aria-label="No rounds yet">
           <img className="empty-panel__mascot" src={mascot} alt="Mr. White holding a question mark" />
           <div className="empty-panel__text">
