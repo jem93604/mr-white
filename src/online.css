@@ -182,6 +182,57 @@
   box-shadow: none;
 }
 
+.online-host-notice {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 9px 12px;
+  border: 2.5px solid var(--yellow);
+  border-radius: 15px;
+  background: rgba(255, 201, 60, 0.14);
+  color: var(--cream);
+  font-family: var(--font-head);
+  font-weight: 700;
+  font-size: 13.5px;
+}
+
+.online-host-notice__text {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.online-host-notice__dismiss {
+  flex: 0 0 auto;
+  padding: 5px 10px;
+  border: 2px solid var(--ink);
+  border-radius: 10px;
+  background: var(--yellow);
+  color: var(--ink);
+  font-family: var(--font-head);
+  font-weight: 700;
+  font-size: 12px;
+  box-shadow: 0 2px 0 var(--ink);
+}
+
+.online-host-notice__dismiss:active {
+  transform: translateY(2px);
+  box-shadow: none;
+}
+
+.online-player__status {
+  flex: 0 0 auto;
+  font-size: 10.5px;
+  font-weight: 800;
+  letter-spacing: 0.03em;
+  color: var(--lavender);
+}
+
+.online-guess-wait {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
 .online-banner {
   display: flex;
   flex-direction: column;

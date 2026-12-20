@@ -392,13 +392,14 @@ public class GameRoom
         MarkChanged();
     }
 
+    public List<string> Leave(RoomPlayer actor)
+    {
+        return RemovePlayer(actor);
+    }
+
     public List<string> Kick(RoomPlayer actor, string? targetId)
     {
         RequireHost(actor);
-        if (Phase != Phases.Lobby)
-        {
-            throw new GameException(409, "Players can only be kicked in the lobby.");
-        }
         if (string.IsNullOrWhiteSpace(targetId))
         {
             throw new GameException(400, "Pick a player to kick.");
@@ -414,12 +415,243 @@ public class GameRoom
             throw new GameException(400, "You cannot kick yourself.");
         }
 
+        return RemovePlayer(target);
+    }
+
+    // Shared removal logic for both voluntary leave and host kick.
+    // Handles host migration, vote cleanup, phase advancement, and win checks.
+    private List<string> RemovePlayer(RoomPlayer target)
+    {
         List<string> connectionIds = new List<string>(target.Connections);
         target.Connections.Clear();
+        bool wasHost = target.Id == HostPlayerId;
+        target.IsHost = false;
+
         Players.Remove(target);
         SessionScores.Remove(target.Id);
+
+        if (wasHost)
+        {
+            MigrateHost();
+        }
+
+        if (Players.Count == 0)
+        {
+            MarkChanged();
+            return connectionIds;
+        }
+
+        if (Phase != Phases.Lobby && Phase != Phases.Results)
+        {
+            HandleActiveGameRemoval(target.Id);
+        }
+
         MarkChanged();
         return connectionIds;
+    }
+
+    private void MigrateHost()
+    {
+        RoomPlayer? nextHost = null;
+
+        // Prefer the earliest-joined connected player so a live client gets host controls.
+        foreach (RoomPlayer player in Players)
+        {
+            if (player.Connections.Count > 0)
+            {
+                nextHost = player;
+                break;
+            }
+        }
+
+        if (nextHost == null && Players.Count > 0)
+        {
+            nextHost = Players[0];
+        }
+
+        if (nextHost != null)
+        {
+            foreach (RoomPlayer player in Players)
+            {
+                player.IsHost = player.Id == nextHost.Id;
+            }
+            HostPlayerId = nextHost.Id;
+        }
+        else
+        {
+            HostPlayerId = string.Empty;
+        }
+    }
+
+    private void HandleActiveGameRemoval(string removedId)
+    {
+        if (!EliminatedIds.Contains(removedId))
+        {
+            EliminatedIds.Add(removedId);
+        }
+
+        bool hadRevote = RevoteCandidateIds.Count > 0;
+        RevoteCandidateIds.Remove(removedId);
+        Votes.Remove(removedId);
+
+        List<string> votersToClear = new List<string>();
+        foreach (KeyValuePair<string, string> vote in Votes)
+        {
+            if (vote.Value == removedId)
+            {
+                votersToClear.Add(vote.Key);
+            }
+        }
+        foreach (string voterId in votersToClear)
+        {
+            Votes.Remove(voterId);
+        }
+
+        if (Phase == Phases.MrWhiteGuess)
+        {
+            if (EliminatedPlayerId == removedId)
+            {
+                FinishOrContinueRound();
+            }
+            return;
+        }
+
+        if (Phase == Phases.Elimination)
+        {
+            bool waitingOnSurvivingMrWhiteGuess = EliminatedRole == Role.MrWhite
+                && EliminatedPlayerId != null
+                && FindPlayerById(EliminatedPlayerId) != null;
+
+            if (waitingOnSurvivingMrWhiteGuess)
+            {
+                return;
+            }
+
+            WinState? win = Deal == null ? null : VotingRules.CheckWin(Deal, EliminatedIds);
+            if (win != null)
+            {
+                Win = win;
+                Phase = Phases.Results;
+                Votes.Clear();
+                RevoteCandidateIds.Clear();
+                RecordGameResults();
+            }
+            else if (EliminatedPlayerId == removedId)
+            {
+                EliminatedPlayerId = null;
+                EliminatedRole = null;
+                StartNextRound();
+            }
+            return;
+        }
+
+        if (Phase == Phases.Dealing)
+        {
+            if (CheckAndApplyWin())
+            {
+                return;
+            }
+
+            if (StarterId == removedId && Deal != null)
+            {
+                StarterId = VotingRules.ActiveStarter(Deal, EliminatedIds);
+            }
+
+            bool everyoneSeen = true;
+            foreach (RoomPlayer player in Players)
+            {
+                if (player.IsAlive && !player.HasSeenCard)
+                {
+                    everyoneSeen = false;
+                    break;
+                }
+            }
+
+            if (everyoneSeen)
+            {
+                Phase = Phases.Discussion;
+            }
+            return;
+        }
+
+        if (Phase == Phases.Discussion)
+        {
+            if (CheckAndApplyWin())
+            {
+                return;
+            }
+
+            if (StarterId == removedId && Deal != null)
+            {
+                StarterId = VotingRules.ActiveStarter(Deal, EliminatedIds);
+            }
+            return;
+        }
+
+        if (Phase == Phases.Voting)
+        {
+            if (CheckAndApplyWin())
+            {
+                return;
+            }
+
+            // If removing a tied candidate collapses the revote, reopen voting to everyone alive.
+            if (hadRevote && RevoteCandidateIds.Count <= 1)
+            {
+                RevoteCandidateIds.Clear();
+                Votes.Clear();
+                return;
+            }
+
+            List<string> living = LivingPlayerIds();
+            if (living.Count == 0)
+            {
+                return;
+            }
+
+            bool everyoneVoted = true;
+            foreach (string livingId in living)
+            {
+                if (!Votes.ContainsKey(livingId))
+                {
+                    everyoneVoted = false;
+                    break;
+                }
+            }
+
+            if (everyoneVoted)
+            {
+                TallyVotes(living);
+            }
+        }
+    }
+
+    private bool CheckAndApplyWin()
+    {
+        WinState? win = Deal == null ? null : VotingRules.CheckWin(Deal, EliminatedIds);
+        if (win == null)
+        {
+            return false;
+        }
+
+        Win = win;
+        Phase = Phases.Results;
+        Votes.Clear();
+        RevoteCandidateIds.Clear();
+        RecordGameResults();
+        return true;
+    }
+
+    private void FinishOrContinueRound()
+    {
+        Votes.Clear();
+        RevoteCandidateIds.Clear();
+        if (!CheckAndApplyWin())
+        {
+            EliminatedPlayerId = null;
+            EliminatedRole = null;
+            StartNextRound();
+        }
     }
 
     public void Restart(RoomPlayer actor)
@@ -475,27 +707,29 @@ public class GameRoom
 
         foreach (RoundEntry entry in entries)
         {
+            RoomPlayer? player = FindPlayerById(entry.PlayerId);
+            if (player == null)
+            {
+                continue;
+            }
             if (!SessionScores.TryGetValue(entry.PlayerId, out int current))
             {
                 current = 0;
             }
             SessionScores[entry.PlayerId] = current + entry.Points;
 
-            RoomPlayer? player = FindPlayerById(entry.PlayerId);
-            if (player != null)
+            match.Entries.Add(new CompletedMatchEntryRecord
             {
-                match.Entries.Add(new CompletedMatchEntryRecord
-                {
-                    Id = Guid.NewGuid().ToString(),
-                    AccountId = player.AccountId,
-                    PlayerName = player.Name,
-                    Role = ViewText.RoleText(entry.Role),
-                    Points = entry.Points,
-                    Won = entry.Points > 0,
-                });
-            }
+                Id = Guid.NewGuid().ToString(),
+                AccountId = player.AccountId,
+                PlayerName = player.Name,
+                Role = ViewText.RoleText(entry.Role),
+                Points = entry.Points,
+                Won = entry.Points > 0,
+            });
         }
 
+        match.PlayerCount = match.Entries.Count > 0 ? match.Entries.Count : Players.Count;
         _pendingCompletedMatch = match;
     }
 
@@ -777,6 +1011,10 @@ public class GameRoom
 
             foreach (RoundEntry entry in VotingRules.WinEntries(Deal, Win))
             {
+                if (FindPlayerById(entry.PlayerId) == null)
+                {
+                    continue;
+                }
                 ResultEntryView entryView = new ResultEntryView();
                 entryView.PlayerId = entry.PlayerId;
                 entryView.Role = ViewText.RoleText(entry.Role);

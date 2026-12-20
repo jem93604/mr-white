@@ -307,6 +307,81 @@ public class SupabasePersistenceTests
         Assert.False(fake.Snapshots.ContainsKey("OLD1"));
     }
 
+    [Fact]
+    public async Task Leave_PersistsHostMigrationAndDeletesSnapshotWhenRoomEmpty()
+    {
+        FakePersistenceStore fake = new FakePersistenceStore();
+        using MrWhiteFactory factory = new MrWhiteFactory();
+        using var configuredFactory = factory.WithWebHostBuilder(builder =>
+        {
+            builder.ConfigureTestServices(services =>
+            {
+                services.RemoveAll<IPersistenceStore>();
+                services.AddSingleton<IPersistenceStore>(fake);
+            });
+        });
+
+        TestApi api = new TestApi(configuredFactory.CreateClient());
+        TestPlayer host = await api.CreateRoomAsync("Host");
+        TestPlayer guest = await api.JoinAsync(host.RoomCode, "Guest");
+        Assert.True(fake.Snapshots.ContainsKey(host.RoomCode));
+
+        // Host leaves: snapshot persists with migrated host.
+        HttpResponseMessage hostLeave = await api.PostCommandAsync(host, "leave");
+        Assert.Equal(HttpStatusCode.OK, hostLeave.StatusCode);
+        Assert.True(fake.Snapshots.ContainsKey(host.RoomCode));
+        RoomSnapshot afterHostLeft = fake.Snapshots[host.RoomCode];
+        Assert.Equal(guest.Id, afterHostLeft.HostPlayerId);
+        Assert.Single(afterHostLeft.Players);
+
+        // Last player leaves: snapshot is deleted immediately.
+        HttpResponseMessage guestLeave = await api.PostCommandAsync(guest, "leave");
+        Assert.Equal(HttpStatusCode.OK, guestLeave.StatusCode);
+        Assert.False(fake.Snapshots.ContainsKey(host.RoomCode));
+    }
+
+    [Fact]
+    public async Task MidGameKick_EndingGame_RecordsMatchWithoutKickedPlayer()
+    {
+        FakePersistenceStore fake = new FakePersistenceStore();
+        using MrWhiteFactory factory = new MrWhiteFactory();
+        using var configuredFactory = factory.WithWebHostBuilder(builder =>
+        {
+            builder.ConfigureTestServices(services =>
+            {
+                services.RemoveAll<IPersistenceStore>();
+                services.AddSingleton<IPersistenceStore>(fake);
+            });
+        });
+
+        TestApi api = new TestApi(configuredFactory.CreateClient());
+        List<TestPlayer> players = await api.CreateGameAsync(3, 1, 0);
+        await api.StartAndSeeCardsAsync(players);
+
+        // Make sure the host is a civilian (otherwise test skips host self-kick case cleanly).
+        TestPlayer undercover = TestAssert.FindByRole(players, "undercover");
+        TestPlayer actor = players[0].Id == undercover.Id ? TestAssert.FindOther(players, undercover) : players[0];
+        if (actor.Id != players[0].Id)
+        {
+            // Host is undercover; have host leave so a civilian becomes host, ending the game immediately.
+            HttpResponseMessage leaveResp = await api.PostCommandAsync(players[0], "leave");
+            Assert.Equal(HttpStatusCode.OK, leaveResp.StatusCode);
+        }
+        else
+        {
+            HttpResponseMessage kickResp = await api.PostCommandAsync(players[0], "kick", new { targetId = undercover.Id });
+            Assert.Equal(HttpStatusCode.OK, kickResp.StatusCode);
+        }
+
+        Assert.Single(fake.RecordedMatches);
+        CompletedMatchRecord match = fake.RecordedMatches[0];
+        Assert.Equal("civilians", match.Outcome);
+        Assert.Equal(2, match.PlayerCount);
+        Assert.Equal(2, match.Entries.Count);
+        Assert.DoesNotContain(match.Entries, entry => entry.Role == "undercover");
+        Assert.Equal(Phases.Results, fake.Snapshots[players[0].RoomCode].Phase);
+    }
+
     private static HttpResponseMessage JsonResponse(string json)
     {
         return new HttpResponseMessage(HttpStatusCode.OK)

@@ -1,12 +1,15 @@
 import { useState, type FormEvent } from 'react';
 import { GameButton } from '../../components/GameButton';
+import { tapLight } from '../../haptics';
 import { playerName } from '../../online/onlineLogic';
+import { playTap } from '../../sound';
 import type { OnlinePhaseProps } from './phaseProps';
 
 export function OnlineMrWhiteGuess({ view, pending, send }: OnlinePhaseProps) {
   const { you, players } = view;
   const [guess, setGuess] = useState('');
   const guesserId = view.guess?.guesserId ?? view.elimination?.playerId ?? null;
+  const guesser = guesserId ? players.find((player) => player.id === guesserId) : undefined;
   const guesserName = playerName(players, guesserId);
 
   const submit = (event: FormEvent) => {
@@ -47,9 +50,28 @@ export function OnlineMrWhiteGuess({ view, pending, send }: OnlinePhaseProps) {
           </GameButton>
         </form>
       ) : (
-        <p className="online-note" role="status">
-          Waiting for {guesserName} to guess the Civilians&rsquo; word…
-        </p>
+        <div className="online-guess-wait">
+          <p className="online-note" role="status">
+            Waiting for {guesserName} to guess the Civilians&rsquo; word…
+            {guesser && !guesser.isConnected ? ' (Currently offline)' : ''}
+          </p>
+          {you.isHost && guesserId && guesserId !== you.playerId && (
+            <GameButton
+              variant="secondary"
+              size="md"
+              full
+              disabled={pending}
+              onClick={() => {
+                playTap();
+                void tapLight();
+                send('kick', { targetId: guesserId });
+              }}
+              data-testid="online-skip-guess-btn"
+            >
+              Remove {guesserName} &amp; skip guess
+            </GameButton>
+          )}
+        </div>
       )}
     </div>
   );

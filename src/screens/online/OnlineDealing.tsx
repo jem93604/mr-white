@@ -1,9 +1,12 @@
 import { useEffect, useState } from 'react';
 import { App as CapApp } from '@capacitor/app';
+import { Avatar } from '../../components/Avatar';
 import { cardBack } from '../../assets';
 import { GameButton } from '../../components/GameButton';
 import { RoleIcon } from '../../components/RoleIcon';
+import { tapLight } from '../../haptics';
 import { roleLabel } from '../../online/onlineLogic';
+import { playTap } from '../../sound';
 import type { OnlinePhaseProps } from './phaseProps';
 
 export function OnlineDealing({ view, pending, send }: OnlinePhaseProps) {
@@ -110,6 +113,58 @@ export function OnlineDealing({ view, pending, send }: OnlinePhaseProps) {
       <div className="online-progress" data-testid="online-seen-progress">
         {seenCount} of {players.length} players have seen their card
       </div>
+
+      {you.isHost && (
+        <section className="online-panel online-progress-panel">
+          <div className="section-head">
+            <h2 className="section-title">Players</h2>
+            <span className="section-hint">Host controls</span>
+          </div>
+          <ul className="online-roster">
+            {players.map((player, index) => {
+              const isYou = player.id === you.playerId;
+              return (
+                <li
+                  key={player.id}
+                  className={`online-player ${isYou ? 'is-you' : ''}`}
+                  data-player-id={player.id}
+                  data-connected={String(player.isConnected)}
+                >
+                  <Avatar name={player.name} rosterIndex={index} size="xs" />
+                  <span className="online-player__name">{player.name}</span>
+                  <span className="online-player__status">
+                    {player.hasSeenCard ? 'Seen' : 'Waiting'}
+                  </span>
+                  <span
+                    className={`online-player__conn ${player.isConnected ? 'is-on' : ''}`}
+                    title={player.isConnected ? 'Connected' : 'Disconnected'}
+                  >
+                    <span className="online-dot" aria-hidden="true" />
+                    {player.isConnected ? 'On' : 'Off'}
+                  </span>
+                  {!player.isHost && !isYou && (
+                    <button
+                      type="button"
+                      className="online-small-btn online-small-btn--danger online-kick-btn"
+                      disabled={pending}
+                      onClick={() => {
+                        playTap();
+                        void tapLight();
+                        send('kick', { targetId: player.id });
+                      }}
+                      aria-label={`Kick ${player.name}`}
+                      data-testid="online-kick-btn"
+                      data-player-id={player.id}
+                    >
+                      Kick
+                    </button>
+                  )}
+                </li>
+              );
+            })}
+          </ul>
+        </section>
+      )}
 
       <div className="online-cta">
         {you.hasSeenCard ? (

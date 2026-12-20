@@ -39,9 +39,13 @@ described in this README are unchanged.
   the copy-link button.
 - **Session scoreboard** — cumulative points (`gamesPlayed`, `players[].score`) persist across
   restarts inside the same room and are shown in both Lobby and Results.
-- **Host kick** — hosts can remove players in the lobby (`POST /api/rooms/{code}/kick`); the
-  server purges their connections and emits a SignalR `Kicked` event so they return to the entry
-  screen immediately.
+- **Host kick & AFK removal** — hosts can remove players in the lobby or mid-game
+  (`POST /api/rooms/{code}/kick`) during dealing, discussion, voting, and Mr. White's guess; the
+  server purges their connections, emits a SignalR `Kicked` event so they return to the entry screen
+  immediately, clears their votes, advances stalled phases, and checks win conditions.
+- **Leave room & host migration** — `POST /api/rooms/{code}/leave` removes the player on the
+  server, deletes empty rooms immediately, and migrates host controls to the earliest-joined
+  connected remaining player (or earliest remaining player) if the host leaves.
 - **Sound effects & haptics** — synthesized Web Audio API sound effects (`src/sound.ts`) with a
   persisted mute toggle (`mrwhite.soundEnabled`) and Capacitor Haptics on joins, kicks, flips,
   votes, eliminations, and wins.
@@ -238,8 +242,6 @@ in `src/assets/renders/`.
 
 ## Remaining limitations / follow-ups
 
-- **Host migration & `POST /api/rooms/{code}/leave`** — not implemented yet (leaving only clears
-  local session storage on the client).
 - **Online leaderboard/history persistence** — session scores accumulate inside an active room across
   restarts, but are not yet saved into the local offline leaderboard/history.
 - **In-memory rooms** — server restarts wipe active rooms and tokens.

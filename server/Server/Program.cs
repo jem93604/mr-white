@@ -324,6 +324,22 @@ app.MapPost("/api/rooms/{code}/guess", async (string code, GuessRequest? body, H
     return Results.Ok(new OkResponse());
 }).RequireRateLimiting("command");
 
+app.MapPost("/api/rooms/{code}/leave", async (string code, HttpRequest request, RoomManager rooms, StatePublisher publisher, RoomPersistenceHelper persistence, CancellationToken ct) =>
+{
+    string token = RequestTokens.Read(request);
+    LeaveResult result = rooms.Leave(code, token);
+    if (result.RoomRemoved)
+    {
+        await persistence.DeleteRoomAsync(code.Trim().ToUpperInvariant(), ct);
+    }
+    else if (result.Room != null)
+    {
+        await publisher.PublishRoom(result.Room);
+        await persistence.PersistRoomAsync(result.Room, ct);
+    }
+    return Results.Ok(new OkResponse());
+}).RequireRateLimiting("command");
+
 app.MapPost("/api/rooms/{code}/kick", async (string code, KickRequest? body, HttpRequest request, RoomManager rooms, StatePublisher publisher, RoomPersistenceHelper persistence, CancellationToken ct) =>
 {
     string token = RequestTokens.Read(request);

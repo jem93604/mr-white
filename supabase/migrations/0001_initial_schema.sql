@@ -25,7 +25,7 @@ create table if not exists public.online_matches (
   civilian_word text not null,
   undercover_word text not null,
   category text not null,
-  player_count int not null check (player_count between 3 and 12)
+  player_count int not null check (player_count between 1 and 12)
 );
 
 create index if not exists online_matches_played_at_idx

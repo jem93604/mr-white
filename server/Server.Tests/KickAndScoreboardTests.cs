@@ -274,10 +274,10 @@ public class KickAndScoreboardTests
         HttpResponseMessage selfKick = await api.PostCommandAsync(host, "kick", new { targetId = host.Id });
         await TestAssert.ErrorAsync(selfKick, 400, "You cannot kick yourself.");
 
-        // Outside lobby -> 409.
+        // Mid-game kick is now allowed for handling AFK/disconnected players.
         await api.CommandOkAsync(host, "start");
-        HttpResponseMessage outsideLobby = await api.PostCommandAsync(host, "kick", new { targetId = guest.Id });
-        await TestAssert.ErrorAsync(outsideLobby, 409, "Players can only be kicked in the lobby.");
+        await api.CommandOkAsync(host, "kick", new { targetId = guest.Id });
+        Assert.False(HasPlayer(host.State, guest.Id));
     }
 
     [Fact]
