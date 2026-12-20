@@ -1,3 +1,4 @@
+import { civilianCaught, mascotCaught, undercoverCaught } from '../../assets';
 import { Avatar } from '../../components/Avatar';
 import { GameButton } from '../../components/GameButton';
 import { RoleIcon } from '../../components/RoleIcon';
@@ -29,6 +30,28 @@ export function OnlineElimination({ view, pending, send }: OnlinePhaseProps) {
         data-player-id={elimination.playerId}
         data-role={elimination.role}
       >
+        {elimination.role === 'mrwhite' ? (
+          <img
+            className="mascot-mood mascot-mood--caught online-elim-card__mascot"
+            src={mascotCaught}
+            alt="Mr. White sweating nervously after being caught"
+            draggable={false}
+          />
+        ) : elimination.role === 'undercover' ? (
+          <img
+            className="mascot-mood mascot-mood--caught online-elim-card__mascot"
+            src={undercoverCaught}
+            alt="Undercover spy looking shocked after being caught"
+            draggable={false}
+          />
+        ) : (
+          <img
+            className="mascot-mood mascot-mood--caught online-elim-card__mascot"
+            src={civilianCaught}
+            alt="Innocent civilian looking shocked after being voted out"
+            draggable={false}
+          />
+        )}
         <Avatar name={name} rosterIndex={rosterIndex} size="xl" />
         <span className="online-elim-card__name">{name}</span>
         <span className="online-elim-card__role">

@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { burstStar, cardBack, mascot } from '../assets';
+import { burstStar, cardBack, mascotShush } from '../assets';
 import { Avatar } from '../components/Avatar';
 import { GameButton } from '../components/GameButton';
 import { flipImpact } from '../haptics';
@@ -108,7 +108,8 @@ export function PassScreen({
               <span className={`flip-card__face flip-card__front ${isMrWhite ? 'flip-card__front--white' : ''}`}>
                 {isMrWhite ? (
                   <>
-                    <img className="flip-card__mascot" src={mascot} alt="" draggable={false} />
+                    <span className="shush-pill" aria-hidden="true">Shhh…</span>
+                    <img className="flip-card__mascot mascot-mood mascot-mood--shush" src={mascotShush} alt="" draggable={false} />
                     <span className="card-kicker card-kicker--ink">No word for you</span>
                     <span className="card-mrwhite">You are Mr. White.</span>
                     <span className="card-mrwhite-sub">You have no word.</span>

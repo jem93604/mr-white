@@ -5,9 +5,23 @@ Original, self-contained SVG assets for the Mr. White party game. Every file is 
 | File | viewBox | Intended usage |
 | --- | --- | --- |
 | `logo.svg` | `0 0 520 190` | Chunky cream "MR. WHITE" wordmark with ink outline, flat shadow and tilted yellow question mark. Use on home/header screens over dark or cream panels. |
-| `mascot.svg` | `0 0 240 280` | Mr. White: muscular, Colonel-inspired silver-haired man in a fitted white shirt with rolled sleeves, string bow tie, glasses, goatee, coral pocket square, flexing one arm and holding a big yellow question mark. Transparent background; hero/empty-state mascot. |
-| `role-civilian.svg` | `0 0 120 120` | Mint rounded-square badge with cream shield and check mark. Civilian role card/reveal icon. |
-| `role-undercover.svg` | `0 0 120 120` | Coral rounded-square badge with tilted dark hat and glasses. Undercover role card/reveal icon. |
+| `mascot.svg` | `0 0 240 280` | Mr. White (smug default): slick silver-haired spy in a tailored white three-piece suit with turned-up crimson cuffs, dark dress shirt, crimson tie with white X pin, amber square sunglasses, arched brow and arrogant lopsided smirk beside a big yellow question mark. |
+| `mascot-shush.svg` | `0 0 240 280` | Mr. White (secret reveal): conspiratorial shushing gesture with index finger held vertically over a sly half-smirk, cocked brow, knowing sidelong glint behind amber shades and floating yellow question mark. |
+| `mascot-win.svg` | `0 0 240 280` | Mr. White (arrogant win): tilted gold crown, blinding gleaming shades, wicked gloating smirk and golden victory sparkles. |
+| `mascot-caught.svg` | `0 0 240 280` | Mr. White (found out): slipped askew shades revealing shocked eyes, sweat drop, clenched grimace, startled hand and coral/yellow exclamation mark. |
+| `mascot-lose.svg` | `0 0 240 280` | Mr. White (irritated loss): brooding brow shadow, popping anger vein, cracked shades, scowl, clenched fist and cracked question mark. |
+| `role-civilian.png` | `240x240` | Mint rounded-square badge featuring the innocent Civilian character (mint knit beanie, flat-hood hoodie, round wide white eyes, waving hand). Civilian role card/reveal icon. |
+| `civilian.png` | `283x420` | Civilian (default idle): transparent PNG of the innocent character in a mint knit beanie, flat-hood zip hoodie over cream tee with yellow shield badge, giving a welcoming wave. |
+| `civilian-shush.png` | `213x320` | Civilian (secret reveal): wide-eyed shush pose with `...` dots for online role reveal. |
+| `civilian-win.png` | `259x320` | Civilian (win): cheering with happy curved eyes, sparkles and magnifying glass. |
+| `civilian-caught.png` | `227x320` | Civilian (caught): startled innocent shock pose with `!!` when wrongly voted out. |
+| `civilian-lose.png` | `220x320` | Civilian (lose): sad drooping eyes scratching the beanie with purple gloom lines. |
+| `role-undercover.png` | `240x240` | Coral rounded-square badge featuring the Undercover noir spy bust (fedora with red band, glowing white eyes, red tie). Undercover role card/reveal icon. |
+| `undercover.png` | `241x420` | Undercover (default idle): transparent PNG of the noir spy in a charcoal trench coat, black fedora with red band, red tie and white eyes, hands in pockets. |
+| `undercover-shush.png` | `221x320` | Undercover (secret reveal): quiet `...` pose for online role reveal. |
+| `undercover-win.png` | `194x320` | Undercover (win): confident hat-tip pose for victory banners. |
+| `undercover-caught.png` | `200x320` | Undercover (caught): shocked `!!` pose when voted out. |
+| `undercover-lose.png` | `196x320` | Undercover (lose): head-down defeated pose with purple gloom lines. |
 | `role-mrwhite.svg` | `0 0 120 120` | Dark panel rounded-square badge with thin white inner ring and pure white question mark. Mr. White role card/reveal icon. |
 | `podium.svg` | `0 0 360 220` | Three-step winners' podium (2nd left, 1st center, 3rd right) with crown, stars and floating question marks. Empty-state illustration with empty top faces. |
 | `card-back.svg` | `0 0 300 420` | Full-bleed face-down secret-agent card back: deep violet panel, inset borders, lavender question-mark pattern and round central badge with yellow question mark. Sized for a 300:420 DOM card with rounded corners. |

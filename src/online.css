@@ -901,8 +901,14 @@
   overflow-wrap: anywhere;
 }
 
+.online-card__mascot {
+  width: 96px;
+  height: auto;
+  flex-shrink: 0;
+}
+
 .online-card__word--white {
-  font-size: clamp(21px, 6.4vw, 27px);
+  font-size: clamp(19px, 5.8vw, 24px);
 }
 
 .online-card .card-category {
@@ -1323,4 +1329,26 @@
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 8px;
+}
+
+/* ── Mascot mood reactions (online screens) ──────────────────────── */
+.online-banner--with-mascot {
+  flex-direction: row;
+  align-items: center;
+  gap: 12px;
+}
+
+.online-banner__mascot {
+  width: 72px;
+}
+
+.online-banner__copy {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+}
+
+.online-elim-card__mascot {
+  width: 92px;
 }

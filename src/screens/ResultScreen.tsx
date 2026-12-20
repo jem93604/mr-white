@@ -1,4 +1,5 @@
 import type { CSSProperties } from 'react';
+import { civilianWin, mascotWin, undercoverWin } from '../assets';
 import { Avatar } from '../components/Avatar';
 import { Confetti } from '../components/Confetti';
 import { GameButton } from '../components/GameButton';
@@ -66,6 +67,16 @@ export function ResultScreen({
       ? `${summary.winners} ${summary.winners === 1 ? 'player' : 'players'} × ${summary.pointsEach} pts = ${summary.total} pts`
       : `${summary.winners} ${summary.winners === 1 ? 'player' : 'players'} scored ${summary.total} pts`;
 
+  const mrWhiteWon = win.outcome === 'mrwhite';
+  const undercoverWon = win.outcome === 'undercover';
+  const resultMascot = mrWhiteWon ? mascotWin : undercoverWon ? undercoverWin : civilianWin;
+  const resultMascotAlt = mrWhiteWon
+    ? 'Mr. White gloating arrogantly with a crown'
+    : undercoverWon
+      ? 'Undercover spy tipping their hat after winning'
+      : 'Civilian cheering happily with a magnifying glass after winning';
+  const resultMoodClass = 'mascot-mood--win';
+
   return (
     <div className="screen result-screen">
       <header className="topbar">
@@ -112,9 +123,17 @@ export function ResultScreen({
 
       {saved ? (
         <section className="saved-panel" aria-live="polite">
-          <span className="saved-panel__burst" aria-hidden="true">
-            Round saved!
-          </span>
+          <div className="saved-panel__head">
+            <img
+              className={`mascot-mood ${resultMoodClass} saved-panel__mascot`}
+              src={resultMascot}
+              alt={resultMascotAlt}
+              draggable={false}
+            />
+            <span className="saved-panel__burst" aria-hidden="true">
+              Round saved!
+            </span>
+          </div>
           <p className="saved-panel__summary">
             {WIN_BANNER[win.outcome]} {scoringLine}. {WIN_REASON[win.reason]}
           </p>
@@ -132,11 +151,19 @@ export function ResultScreen({
         </section>
       ) : (
         <section className="outcome-section" aria-label="Record the outcome">
-          <div className={`winner-banner winner-banner--${win.outcome}`} role="status">
-            <span className="winner-banner__title">{WIN_BANNER[win.outcome]}</span>
-            <span className="winner-banner__sub">
-              {scoringLine} · {WIN_REASON[win.reason]}
-            </span>
+          <div className={`winner-banner winner-banner--${win.outcome} winner-banner--with-mascot`} role="status">
+            <img
+              className={`mascot-mood ${resultMoodClass} winner-banner__mascot`}
+              src={resultMascot}
+              alt={resultMascotAlt}
+              draggable={false}
+            />
+            <div className="winner-banner__copy">
+              <span className="winner-banner__title">{WIN_BANNER[win.outcome]}</span>
+              <span className="winner-banner__sub">
+                {scoringLine} · {WIN_REASON[win.reason]}
+              </span>
+            </div>
           </div>
           <GameButton variant="primary" size="lg" full onClick={onConfirm}>
             Save round

@@ -1,3 +1,4 @@
+import { civilianCaught, mascotCaught, undercoverCaught } from '../assets';
 import { Avatar } from '../components/Avatar';
 import { GameButton } from '../components/GameButton';
 import { RoleIcon } from '../components/RoleIcon';
@@ -47,6 +48,21 @@ export function EliminationScreen({
       </header>
 
       <div className={`elim-card elim-card--${role}`}>
+        {role === 'undercover' ? (
+          <img
+            className="mascot-mood mascot-mood--caught elim-card__mascot"
+            src={undercoverCaught}
+            alt="Undercover spy looking shocked after being caught"
+            draggable={false}
+          />
+        ) : role === 'civilian' ? (
+          <img
+            className="mascot-mood mascot-mood--caught elim-card__mascot"
+            src={civilianCaught}
+            alt="Innocent civilian looking shocked after being voted out"
+            draggable={false}
+          />
+        ) : null}
         <Avatar name={player.name} rosterIndex={rosterIndex} size="xl" />
         <span className="elim-card__name">{player.name}</span>
         <span className="elim-card__role">
@@ -63,10 +79,18 @@ export function EliminationScreen({
       <div className="elim-actions">
         {isMrWhite ? (
           <>
-            <div className="guess-panel">
-              <span className="rule-card__tag">One last guess</span>
-              <p className="guess-panel__title">Mr. White says the Civilians&rsquo; word out loud.</p>
-              <p className="guess-panel__body">Did they get it right?</p>
+            <div className="guess-panel guess-panel--with-mascot">
+              <img
+                className="mascot-mood mascot-mood--caught guess-panel__mascot"
+                src={mascotCaught}
+                alt="Mr. White sweating nervously after being caught"
+                draggable={false}
+              />
+              <div className="guess-panel__copy">
+                <span className="rule-card__tag">One last guess</span>
+                <p className="guess-panel__title">Mr. White says the Civilians&rsquo; word out loud.</p>
+                <p className="guess-panel__body">Did they get it right?</p>
+              </div>
             </div>
             <GameButton variant="white" size="lg" full onClick={onGuessCorrect}>
               Correct guess — Mr. White wins

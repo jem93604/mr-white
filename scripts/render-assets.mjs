@@ -24,8 +24,10 @@ const LAVENDER = '#B9AEFA';
 const EXPECTED = [
   'logo.svg',
   'mascot.svg',
-  'role-civilian.svg',
-  'role-undercover.svg',
+  'mascot-shush.svg',
+  'mascot-win.svg',
+  'mascot-caught.svg',
+  'mascot-lose.svg',
   'role-mrwhite.svg',
   'podium.svg',
   'card-back.svg',
@@ -34,8 +36,26 @@ const EXPECTED = [
   'burst-star.svg',
 ];
 
+const PNG_ASSETS = [
+  'undercover.png',
+  'undercover-shush.png',
+  'undercover-win.png',
+  'undercover-caught.png',
+  'undercover-lose.png',
+  'role-undercover.png',
+  'civilian.png',
+  'civilian-shush.png',
+  'civilian-win.png',
+  'civilian-caught.png',
+  'civilian-lose.png',
+  'role-civilian.png',
+];
+
 const dataUri = (svg) =>
   `data:image/svg+xml;base64,${Buffer.from(svg, 'utf8').toString('base64')}`;
+
+const pngDataUri = (buffer) =>
+  `data:image/png;base64,${buffer.toString('base64')}`;
 
 function parseViewBox(svg, file) {
   const match = svg.match(/\bviewBox="([^"]+)"/);
@@ -103,6 +123,14 @@ async function main() {
     const svg = await readFile(path.join(assetsDir, file), 'utf8');
     const viewBox = parseViewBox(svg, file);
     assets.set(file, { file, svg, viewBox, name: file.replace(/\.svg$/, '') });
+  }
+
+  const pngAssets = new Map();
+  for (const file of PNG_ASSETS) {
+    const buf = await readFile(path.join(assetsDir, file));
+    const dims = pngDimensions(buf);
+    if (!dims) throw new Error(`${file}: invalid PNG`);
+    pngAssets.set(file, { file, buf, dims });
   }
 
   const browser = await chromium.launch({
@@ -214,29 +242,93 @@ async function main() {
     // 3. Build the labelled contact sheet (all labels are HTML, outside SVGs).
     // ---------------------------------------------------------------------
     const img = (file, cssWidth, className = '', style = '') => {
+      if (pngAssets.has(file)) {
+        const a = pngAssets.get(file);
+        const cssHeight = (cssWidth * a.dims.height) / a.dims.width;
+        return `<img class="${className}" src="${pngDataUri(a.buf)}" width="${cssWidth}" height="${Math.round(cssHeight)}" style="width:${cssWidth}px;height:auto;${style}" alt="${escapeHtml(file)}" />`;
+      }
       const a = assets.get(file);
       const cssHeight = (cssWidth * a.viewBox.height) / a.viewBox.width;
       return `<img class="${className}" src="${dataUri(a.svg)}" width="${cssWidth}" height="${Math.round(cssHeight)}" style="width:${cssWidth}px;height:auto;${style}" alt="${escapeHtml(file)}" />`;
     };
 
+    const moodTiles = [
+      { file: 'mascot.svg', note: 'Smug default · arrogant smirk' },
+      { file: 'mascot-shush.svg', note: 'Secret reveal · conspiratorial shush' },
+      { file: 'mascot-win.svg', note: 'Victory · unbearable gloating' },
+      { file: 'mascot-caught.svg', note: 'Found out · busted & sweating' },
+      { file: 'mascot-lose.svg', note: 'Loss · deeply irritated' },
+    ]
+      .map(
+        ({ file, note }) => `
+          <div class="tile">
+            <div class="tile-img">${img(file, 165)}</div>
+            <div class="tile-copy">
+              <div class="label">${escapeHtml(file)}</div>
+              <div class="sub">${escapeHtml(note)}</div>
+            </div>
+          </div>`,
+      )
+      .join('\n');
+
     const roleTiles = [
-      { file: 'role-civilian.svg', note: 'Mint badge · loyal civilian', width: 154 },
-      { file: 'role-undercover.svg', note: 'Coral badge · spy in disguise', width: 154 },
+      { file: 'role-civilian.png', note: 'Mint badge · innocent civilian', width: 154 },
+      { file: 'role-undercover.png', note: 'Coral badge · spy in disguise', width: 154 },
       { file: 'role-mrwhite.svg', note: 'Panel badge · pure white mark', width: 154 },
       { file: 'crown.svg', note: '1st-place avatar accent', width: 118 },
       { file: 'burst-star.svg', note: 'Decorative star / empty states', width: 88 },
     ]
       .map(({ file, note, width }) => {
-        const a = assets.get(file);
+        const meta = pngAssets.has(file)
+          ? `${pngAssets.get(file).dims.width}×${pngAssets.get(file).dims.height}`
+          : `${assets.get(file).viewBox.width}×${assets.get(file).viewBox.height}`;
         return `
           <div class="tile small-tile">
             <div class="tile-img">${img(file, width)}</div>
             <div class="tile-copy">
               <div class="label">${escapeHtml(file)}</div>
-              <div class="sub">${escapeHtml(note)} · ${a.viewBox.width}×${a.viewBox.height}</div>
+              <div class="sub">${escapeHtml(note)} · ${meta}</div>
             </div>
           </div>`;
       })
+      .join('\n');
+
+    const undercoverMoodTiles = [
+      { file: 'undercover.png', note: 'Idle · standing cool' },
+      { file: 'undercover-shush.png', note: 'Secret reveal · quiet' },
+      { file: 'undercover-win.png', note: 'Victory · tipping hat' },
+      { file: 'undercover-caught.png', note: 'Found out · shocked' },
+      { file: 'undercover-lose.png', note: 'Loss · defeated' },
+    ]
+      .map(
+        ({ file, note }) => `
+          <div class="tile">
+            <div class="tile-img">${img(file, 145)}</div>
+            <div class="tile-copy">
+              <div class="label">${escapeHtml(file)}</div>
+              <div class="sub">${escapeHtml(note)}</div>
+            </div>
+          </div>`,
+      )
+      .join('\n');
+
+    const civilianMoodTiles = [
+      { file: 'civilian.png', note: 'Idle · friendly wave' },
+      { file: 'civilian-shush.png', note: 'Secret reveal · wide-eyed shush' },
+      { file: 'civilian-win.png', note: 'Victory · cheering' },
+      { file: 'civilian-caught.png', note: 'Found out · innocent shock' },
+      { file: 'civilian-lose.png', note: 'Loss · sad & helpless' },
+    ]
+      .map(
+        ({ file, note }) => `
+          <div class="tile">
+            <div class="tile-img">${img(file, 145)}</div>
+            <div class="tile-copy">
+              <div class="label">${escapeHtml(file)}</div>
+              <div class="sub">${escapeHtml(note)}</div>
+            </div>
+          </div>`,
+      )
       .join('\n');
 
     const sheetHtml = `<!doctype html>
@@ -274,6 +366,7 @@ async function main() {
       .section-head { display: flex; align-items: baseline; gap: 10px; padding: 4px 4px 0; }
       .section-head h2 { margin: 0; font-size: 18px; font-weight: 900; letter-spacing: 0.01em; }
       .section-head span { color: ${LAVENDER}; font-size: 12.5px; font-weight: 700; }
+      .grid-moods { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 16px; align-items: stretch; }
       .grid-roles { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 16px; align-items: stretch; }
       .tile { background: ${PANEL_BG}; border: 2px solid rgba(185, 174, 250, 0.22); border-radius: 22px; padding: 14px 14px 14px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px; min-width: 0; }
       .tile-img { display: flex; align-items: center; justify-content: center; }
@@ -298,7 +391,7 @@ async function main() {
           <div class="eyebrow">Secret agent party game · original vector artwork</div>
           <h1>Asset contact sheet</h1>
         </div>
-        <div class="meta">10 self-contained SVGs · no &lt;text&gt; in artwork · PNG previews at 2×<br />page background <code>${PAGE_BG}</code></div>
+        <div class="meta">${svgFiles.length} self-contained SVGs · no &lt;text&gt; in artwork · PNG previews at 2×<br />page background <code>${PAGE_BG}</code></div>
       </header>
 
       <section class="hero">
@@ -316,6 +409,21 @@ async function main() {
             ${img('mascot.svg', 137, 'mascot')}
           </div>
         </div>
+      </section>
+
+      <div class="section-head"><h2>Mr. White moods</h2><span>idle smirk, secret shush, arrogant victory, busted &amp; irritated loss · 240×280</span></div>
+      <section class="grid-moods">
+        ${moodTiles}
+      </section>
+
+      <div class="section-head"><h2>Undercover moods</h2><span>idle, secret quiet, hat-tip win, shocked caught &amp; defeated loss · transparent PNGs</span></div>
+      <section class="grid-moods">
+        ${undercoverMoodTiles}
+      </section>
+
+      <div class="section-head"><h2>Civilian moods</h2><span>idle wave, wide-eyed shush, cheering win, innocent shock &amp; sad loss · transparent PNGs</span></div>
+      <section class="grid-moods">
+        ${civilianMoodTiles}
       </section>
 
       <div class="section-head"><h2>Roles &amp; accents</h2><span>matching 120-unit badges + 96/64-unit accents</span></div>

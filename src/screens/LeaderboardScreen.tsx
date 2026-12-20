@@ -203,7 +203,7 @@ export function LeaderboardScreen({ roster, rounds, sessionRoundIds, onResetScor
         </section>
       ) : (
         <section className="empty-panel empty-panel--scores" aria-label="No scores yet">
-          <img className="empty-panel__mascot" src={mascot} alt="Mr. White shrugging with a question mark" />
+          <img className="empty-panel__mascot" src={mascot} alt="Mr. White in a white suit with a question mark" />
           <div className="empty-panel__text">
             <h2 className="empty-panel__title">
               {filter === 'global'

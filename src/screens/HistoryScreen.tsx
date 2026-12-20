@@ -116,7 +116,7 @@ export function HistoryScreen({ rounds, roster, onDeleteLatest, onBack }: Histor
           </p>
         ) : onlineError ? (
           <section className="empty-panel" aria-label="Could not load online matches">
-            <img className="empty-panel__mascot" src={mascot} alt="Mr. White holding a question mark" />
+            <img className="empty-panel__mascot" src={mascot} alt="Mr. White in a white suit with a question mark" />
             <div className="empty-panel__text">
               <h2 className="empty-panel__title">Could not load matches</h2>
               <p className="empty-panel__body">{onlineError}</p>
@@ -127,7 +127,7 @@ export function HistoryScreen({ rounds, roster, onDeleteLatest, onBack }: Histor
           </section>
         ) : onlineMatches.length === 0 ? (
           <section className="empty-panel" aria-label="No online matches yet">
-            <img className="empty-panel__mascot" src={mascot} alt="Mr. White holding a question mark" />
+            <img className="empty-panel__mascot" src={mascot} alt="Mr. White in a white suit with a question mark" />
             <div className="empty-panel__text">
               <h2 className="empty-panel__title">
                 {onlineEnabled === false ? 'Cloud not configured' : 'No online matches yet!'}
@@ -204,7 +204,7 @@ export function HistoryScreen({ rounds, roster, onDeleteLatest, onBack }: Histor
         )
       ) : sorted.length === 0 ? (
         <section className="empty-panel" aria-label="No rounds yet">
-          <img className="empty-panel__mascot" src={mascot} alt="Mr. White holding a question mark" />
+          <img className="empty-panel__mascot" src={mascot} alt="Mr. White in a white suit with a question mark" />
           <div className="empty-panel__text">
             <h2 className="empty-panel__title">No rounds yet!</h2>
             <p className="empty-panel__body">Play a round and pick a winner. Every case lands here with words, roles and points.</p>

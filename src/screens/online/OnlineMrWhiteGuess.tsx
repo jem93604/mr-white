@@ -1,4 +1,5 @@
 import { useState, type FormEvent } from 'react';
+import { mascotCaught } from '../../assets';
 import { GameButton } from '../../components/GameButton';
 import { tapLight } from '../../haptics';
 import { playerName } from '../../online/onlineLogic';
@@ -21,7 +22,15 @@ export function OnlineMrWhiteGuess({ view, pending, send }: OnlinePhaseProps) {
 
   return (
     <div className="online-phase online-guess" data-testid="online-mrwhite-guess">
-      <div className="online-banner online-banner--white">Mr. White was voted out!</div>
+      <div className="online-banner online-banner--white online-banner--with-mascot">
+        <img
+          className="mascot-mood mascot-mood--caught online-banner__mascot"
+          src={mascotCaught}
+          alt="Mr. White sweating nervously after being caught"
+          draggable={false}
+        />
+        <span className="online-banner__title">Mr. White was voted out!</span>
+      </div>
       <h1 className="online-title">One last guess</h1>
 
       {you.canGuess ? (

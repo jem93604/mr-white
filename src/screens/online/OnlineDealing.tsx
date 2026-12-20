@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { App as CapApp } from '@capacitor/app';
 import { Avatar } from '../../components/Avatar';
-import { cardBack } from '../../assets';
+import { cardBack, civilianShush, mascotShush, undercoverShush } from '../../assets';
 import { GameButton } from '../../components/GameButton';
 import { RoleIcon } from '../../components/RoleIcon';
 import { tapLight } from '../../haptics';
@@ -74,13 +74,42 @@ export function OnlineDealing({ view, pending, send }: OnlinePhaseProps) {
                 {roleLabel(role)}
               </span>
               {role === 'mrwhite' ? (
-                <span className="online-card__word online-card__word--white" data-testid="online-card-word">
-                  No word — you are Mr. White
-                </span>
+                <>
+                  <span className="shush-pill" aria-hidden="true">Shhh…</span>
+                  <img
+                    className="online-card__mascot mascot-mood mascot-mood--shush"
+                    src={mascotShush}
+                    alt=""
+                    draggable={false}
+                  />
+                  <span className="online-card__word online-card__word--white" data-testid="online-card-word">
+                    No word — you are Mr. White
+                  </span>
+                </>
+              ) : role === 'undercover' ? (
+                <>
+                  <img
+                    className="online-card__mascot mascot-mood mascot-mood--shush"
+                    src={undercoverShush}
+                    alt=""
+                    draggable={false}
+                  />
+                  <span className="online-card__word" data-testid="online-card-word">
+                    {you.word ?? '—'}
+                  </span>
+                </>
               ) : (
-                <span className="online-card__word" data-testid="online-card-word">
-                  {you.word ?? '—'}
-                </span>
+                <>
+                  <img
+                    className="online-card__mascot mascot-mood mascot-mood--shush"
+                    src={civilianShush}
+                    alt=""
+                    draggable={false}
+                  />
+                  <span className="online-card__word" data-testid="online-card-word">
+                    {you.word ?? '—'}
+                  </span>
+                </>
               )}
               <span className="card-category">{view.settings.category}</span>
             </>

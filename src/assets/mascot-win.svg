@@ -1,0 +1,178 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="240" height="280" viewBox="0 0 240 280">
+  <!-- flat ground shadow -->
+  <ellipse cx="106" cy="264" rx="76" ry="8.5" fill="#0B0919"/>
+
+  <!-- golden victory sparkle aura -->
+  <path d="M 38 42 L 42 30 L 46 42 L 58 46 L 46 50 L 42 62 L 38 50 L 26 46 Z" fill="#FFC93C" stroke="#0B0919" stroke-width="2.6" stroke-linejoin="round"/>
+  <path d="M 164 26 L 167 16 L 170 26 L 180 29 L 170 32 L 167 42 L 164 32 L 154 29 Z" fill="#FFC93C" stroke="#0B0919" stroke-width="2.4" stroke-linejoin="round"/>
+  <path d="M 224 106 L 227 97 L 230 106 L 238 109 L 230 112 L 227 121 L 224 112 L 216 109 Z" fill="#FFC93C" stroke="#0B0919" stroke-width="2.2" stroke-linejoin="round"/>
+  <path d="M 52 78 L 54 72 L 56 78 L 62 80 L 56 82 L 54 88 L 52 82 L 46 80 Z" fill="#FFF6E5" stroke="#0B0919" stroke-width="1.8" stroke-linejoin="round"/>
+  <circle cx="222" cy="18" r="3.8" fill="#FFC93C" stroke="#0B0919" stroke-width="2.2"/>
+  <circle cx="24" cy="72" r="3.2" fill="#FFF6E5" stroke="#0B0919" stroke-width="2"/>
+
+  <!-- big glowing yellow question mark with arrogant little tilted crown -->
+  <g transform="translate(197 180) rotate(8) scale(0.95)">
+    <g transform="translate(4 5)" fill="none" stroke="#0B0919" stroke-width="26" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M -11 -44 C -11 -61 15 -61 15 -43 C 15 -30 1 -27 1 -14 L 1 -7"/>
+      <circle cx="1" cy="17" r="14" fill="#0B0919" stroke="none"/>
+    </g>
+    <path d="M -11 -44 C -11 -61 15 -61 15 -43 C 15 -30 1 -27 1 -14 L 1 -7" fill="none" stroke="#0B0919" stroke-width="26" stroke-linecap="round" stroke-linejoin="round"/>
+    <circle cx="1" cy="17" r="14" fill="#0B0919"/>
+    <path d="M -11 -44 C -11 -61 15 -61 15 -43 C 15 -30 1 -27 1 -14 L 1 -7" fill="none" stroke="#FFC93C" stroke-width="14" stroke-linecap="round" stroke-linejoin="round"/>
+    <circle cx="1" cy="17" r="7.5" fill="#FFC93C"/>
+    <path d="M -7 -45 C -6 -52 1 -54 5 -51" fill="none" stroke="#FFF6E5" stroke-width="3.4" stroke-linecap="round"/>
+    <circle cx="-1.5" cy="14.5" r="2.4" fill="#FFF6E5"/>
+  </g>
+
+  <!-- raised left arm (viewer's right) — triumphant finger snap! -->
+  <g transform="translate(198 30) rotate(-18)">
+    <path d="M -10 10 L 10 10 L 12 20 L -9 20 Z" fill="#221E36" stroke="#0B0919" stroke-width="4" stroke-linejoin="round"/>
+    <!-- crisp triumphant snap / pointing upward -->
+    <path d="M -9 11 C -12 5 -11 -1 -5 -3 L -3 -14 C -1 -18 4 -17 4 -12 L 4 -1 L 8 -8 C 11 -11 15 -8 12 -3 L 9 6 C 11 9 9 12 6 12 Z" fill="#FFCFB0" stroke="#0B0919" stroke-width="4.2" stroke-linejoin="round"/>
+    <path d="M -9 6 C -14 4 -13 -1 -8 -1 L -1 2 C 1 3 0 7 -3 7 Z" fill="#FFCFB0" stroke="#0B0919" stroke-width="3.4" stroke-linejoin="round"/>
+  </g>
+  <path d="M 140 96 L 191 56 L 211 73 L 152 128 Z" fill="#FFFFFF" stroke="#0B0919" stroke-width="5" stroke-linejoin="round"/>
+  <path d="M 148 116 L 201 66 L 209 73 L 153 126 Z" fill="#CBD0EC"/>
+  <path d="M 164 106 L 185 89" fill="none" stroke="#0B0919" stroke-width="2.4" stroke-linecap="round" opacity="0.4"/>
+  <path d="M 140 96 L 191 56 L 211 73 L 152 128 Z" fill="none" stroke="#0B0919" stroke-width="5" stroke-linejoin="round"/>
+  <path d="M 183 51 L 209 36 L 222 57 L 198 76 Z" fill="#B82E40" stroke="#0B0919" stroke-width="5" stroke-linejoin="round"/>
+  <path d="M 196 44 L 209 36 L 222 57 L 209 67 Z" fill="#8C1D2E"/>
+  <path d="M 183 51 L 209 36 L 222 57 L 198 76 Z" fill="none" stroke="#0B0919" stroke-width="5" stroke-linejoin="round"/>
+
+  <!-- white suit trousers & shoes -->
+  <path d="M 76 196 L 106 196 L 98 250 L 72 250 Z" fill="#FFFFFF" stroke="#0B0919" stroke-width="5" stroke-linejoin="round"/>
+  <path d="M 94 196 L 106 196 L 98 250 L 89 250 Z" fill="#CBD0EC"/>
+  <path d="M 106 196 L 136 196 L 139 250 L 113 250 Z" fill="#FFFFFF" stroke="#0B0919" stroke-width="5" stroke-linejoin="round"/>
+  <path d="M 106 196 L 117 196 L 121 250 L 113 250 Z" fill="#CBD0EC"/>
+  <path d="M 85 204 L 82 243 M 126 204 L 129 243" fill="none" stroke="#9AA3CC" stroke-width="2.4" stroke-linecap="round"/>
+  <path d="M 76 196 L 106 196 L 98 250 L 72 250 Z" fill="none" stroke="#0B0919" stroke-width="5" stroke-linejoin="round"/>
+  <path d="M 106 196 L 136 196 L 139 250 L 113 250 Z" fill="none" stroke="#0B0919" stroke-width="5" stroke-linejoin="round"/>
+
+  <path d="M 61 254 C 61 247 72 245 84 245 L 99 245 C 102 245 103 249 103 254 C 103 259 100 261 94 261 L 67 261 C 63 261 61 258 61 254 Z" fill="#15122B" stroke="#0B0919" stroke-width="5" stroke-linejoin="round"/>
+  <path d="M 111 254 C 111 249 112 245 116 245 L 130 245 C 142 245 153 247 153 254 C 153 258 151 261 147 261 L 120 261 C 114 261 111 259 111 254 Z" fill="#15122B" stroke="#0B0919" stroke-width="5" stroke-linejoin="round"/>
+  <path d="M 71 252 L 85 252 M 129 252 L 143 252" fill="none" stroke="#B9AEFA" stroke-width="2.5" stroke-linecap="round"/>
+
+  <!-- trouser waist / crotch triangle -->
+  <path d="M 80 186 L 132 186 L 130 202 L 106 196 L 82 202 Z" fill="#CBD0EC" stroke="#0B0919" stroke-width="4" stroke-linejoin="round"/>
+  <path d="M 106 184 L 106 199" fill="none" stroke="#0B0919" stroke-width="2.8" stroke-linecap="round"/>
+
+  <!-- white waistcoat -->
+  <path d="M 79 96 L 133 96 L 131 198 L 106 179 L 81 198 Z" fill="#FFFFFF" stroke="#0B0919" stroke-width="4.8" stroke-linejoin="round"/>
+  <path d="M 81 124 L 89 130 L 88 192 L 81 198 Z" fill="#DCE0F2"/>
+  <path d="M 131 124 L 123 130 L 124 192 L 131 198 Z" fill="#CBD0EC"/>
+  <line x1="106" y1="150" x2="106" y2="179" stroke="#9AA3CC" stroke-width="2.1" stroke-linecap="round"/>
+  <circle cx="106" cy="154" r="2.2" fill="#FFFFFF" stroke="#0B0919" stroke-width="2"/>
+  <circle cx="106" cy="165" r="2.2" fill="#FFFFFF" stroke="#0B0919" stroke-width="2"/>
+  <circle cx="106" cy="175" r="2.2" fill="#FFFFFF" stroke="#0B0919" stroke-width="2"/>
+
+  <!-- dark dress shirt V -->
+  <path d="M 84 89 L 128 89 L 125 130 L 106 149 L 87 130 Z" fill="#221E36" stroke="#0B0919" stroke-width="4.5" stroke-linejoin="round"/>
+  <path d="M 91 98 L 96 132 L 106 146 L 89 129 Z" fill="#161324"/>
+  <path d="M 121 98 L 116 132 L 106 146 L 123 129 Z" fill="#2F294A"/>
+
+  <!-- neck -->
+  <path d="M 94 74 L 118 74 L 118 93 L 106 99 L 94 93 Z" fill="#FFCFB0" stroke="#0B0919" stroke-width="4.4" stroke-linejoin="round"/>
+  <path d="M 94 74 L 118 74 L 118 84 Q 106 91 94 84 Z" fill="#E39E7D"/>
+
+  <!-- collar & crimson tie -->
+  <path d="M 89 84 L 105 95 L 92 106 L 84 91 Z" fill="#2B2542" stroke="#0B0919" stroke-width="3.6" stroke-linejoin="round"/>
+  <path d="M 123 84 L 107 95 L 120 106 L 128 91 Z" fill="#2B2542" stroke="#0B0919" stroke-width="3.6" stroke-linejoin="round"/>
+  <path d="M 101 102 L 111 102 L 115 136 L 106 148 L 97 136 Z" fill="#C23043" stroke="#0B0919" stroke-width="3.6" stroke-linejoin="round"/>
+  <path d="M 106 103 L 111 103 L 114.2 135.5 L 106 146.8 Z" fill="#8E1E30"/>
+  <path d="M 102 105 L 103.5 134" fill="none" stroke="#E85E6F" stroke-width="2" stroke-linecap="round" opacity="0.75"/>
+  <path d="M 101 102 L 111 102 L 115 136 L 106 148 L 97 136 Z" fill="none" stroke="#0B0919" stroke-width="3.4" stroke-linejoin="round"/>
+  <path d="M 99 95 L 113 95 L 111 104 L 101 104 Z" fill="#C23043" stroke="#0B0919" stroke-width="3.3" stroke-linejoin="round"/>
+  <g transform="translate(106 99.5)">
+    <path d="M -7.5 -5.8 L 7.5 5.8 M 7.5 -5.8 L -7.5 5.8" fill="none" stroke="#0B0919" stroke-width="5.8" stroke-linecap="round"/>
+    <path d="M -7.5 -5.8 L 7.5 5.8 M 7.5 -5.8 L -7.5 5.8" fill="none" stroke="#FFFFFF" stroke-width="3" stroke-linecap="round"/>
+  </g>
+
+  <!-- white suit jacket body -->
+  <path d="M 84 85 L 52 94 C 46 96 45 102 47 109 L 62 152 L 56 208 L 83 196 L 88 144 L 84 98 Z" fill="#FFFFFF" stroke="#0B0919" stroke-width="5" stroke-linejoin="round"/>
+  <path d="M 55 110 L 66 150 L 62 199 L 81 194 L 82 184 L 68 188 L 71 149 Z" fill="#CBD0EC"/>
+  <path d="M 86 84 L 67 98 L 79 102 L 73 116 L 89 152 L 89 96 Z" fill="#FFFFFF" stroke="#0B0919" stroke-width="4" stroke-linejoin="round"/>
+  <path d="M 79 102 L 73 116 L 86 144 L 84 102 Z" fill="#DCE0F2"/>
+  <path d="M 86 84 L 67 98 L 79 102 L 73 116 L 89 152" fill="none" stroke="#0B0919" stroke-width="4" stroke-linejoin="round"/>
+
+  <path d="M 128 85 L 154 94 L 158 112 L 146 152 L 152 212 L 128 197 L 124 144 L 128 98 Z" fill="#FFFFFF" stroke="#0B0919" stroke-width="5" stroke-linejoin="round"/>
+  <path d="M 155 108 L 142 150 L 147 204 L 130 194 L 128 158 L 137 154 L 148 114 Z" fill="#CBD0EC"/>
+  <path d="M 126 84 L 145 98 L 133 102 L 139 116 L 123 152 L 123 96 Z" fill="#FFFFFF" stroke="#0B0919" stroke-width="4" stroke-linejoin="round"/>
+  <path d="M 133 102 L 139 116 L 126 144 L 128 102 Z" fill="#DCE0F2"/>
+  <path d="M 126 84 L 145 98 L 133 102 L 139 116 L 123 152" fill="none" stroke="#0B0919" stroke-width="4" stroke-linejoin="round"/>
+
+  <path d="M 84 85 L 52 94 C 46 96 45 102 47 109 L 62 152 L 56 208 L 83 196" fill="none" stroke="#0B0919" stroke-width="5" stroke-linejoin="round"/>
+  <path d="M 128 85 L 154 94 L 158 112 L 146 152 L 152 212 L 128 197" fill="none" stroke="#0B0919" stroke-width="5" stroke-linejoin="round"/>
+
+  <!-- right arm on hip (swagger!) -->
+  <path d="M 48 97 L 23 156 C 20 163 23 170 29 175 L 50 190 L 66 170 L 49 156 L 63 122 Z" fill="#FFFFFF" stroke="#0B0919" stroke-width="5" stroke-linejoin="round"/>
+  <path d="M 28 156 L 45 124 L 54 128 L 41 157 L 60 173 L 52 184 L 30 169 C 26 166 26 161 28 156 Z" fill="#CBD0EC"/>
+  <path d="M 44 156 L 56 146" fill="none" stroke="#0B0919" stroke-width="2.4" stroke-linecap="round" opacity="0.4"/>
+  <path d="M 48 97 L 23 156 C 20 163 23 170 29 175 L 50 190 L 66 170 L 49 156 L 63 122 Z" fill="none" stroke="#0B0919" stroke-width="5" stroke-linejoin="round"/>
+  <path d="M 38 179 L 54 162 L 73 177 L 57 198 Z" fill="#B82E40" stroke="#0B0919" stroke-width="5" stroke-linejoin="round"/>
+  <path d="M 55 164 L 71 177 L 57 196 L 49 189 Z" fill="#8C1D2E"/>
+  <path d="M 38 179 L 54 162 L 73 177 L 57 198 Z" fill="none" stroke="#0B0919" stroke-width="5" stroke-linejoin="round"/>
+  <path d="M 57 193 C 62 199 71 198 75 190 C 77 186 73 181 67 182 L 62 183 Z" fill="#FFCFB0" stroke="#0B0919" stroke-width="4.2" stroke-linejoin="round"/>
+
+  <!-- head tilted cockily up-back looking down on everyone -->
+  <g transform="translate(0 -3) rotate(-8 106 60)">
+    <!-- hair wings -->
+    <path d="M 80 56 L 73 71 L 64 76 L 74 79 L 69 84 L 83 80 L 89 67 Z" fill="#DCE0F2" stroke="#0B0919" stroke-width="4" stroke-linejoin="round"/>
+    <path d="M 132 56 L 139 71 L 148 76 L 138 79 L 143 84 L 129 80 L 123 67 Z" fill="#DCE0F2" stroke="#0B0919" stroke-width="4" stroke-linejoin="round"/>
+    <path d="M 79 65 L 72 74 M 133 65 L 140 74" fill="none" stroke="#FFFFFF" stroke-width="2.2" stroke-linecap="round"/>
+
+    <!-- ears -->
+    <path d="M 78 52 C 72 52 72 61 79 64 Z" fill="#FFCFB0" stroke="#0B0919" stroke-width="4" stroke-linejoin="round"/>
+    <path d="M 134 52 C 140 52 140 61 133 64 Z" fill="#FFCFB0" stroke="#0B0919" stroke-width="4" stroke-linejoin="round"/>
+
+    <!-- sharp head -->
+    <path d="M 81 42 C 81 28 131 28 131 42 L 130 60 C 129 70 117 81 106 84 C 95 81 83 70 82 60 Z" fill="#FFCFB0" stroke="#0B0919" stroke-width="4.6" stroke-linejoin="round"/>
+    <path d="M 87 67 Q 106 78 125 67 L 121 73 Q 106 83 91 73 Z" fill="#E6A685" opacity="0.72"/>
+
+    <!-- slicked-back silver hair -->
+    <path d="M 77 53 L 75 33 L 82 21 C 89 17 98 15 106 15 C 114 15 123 17 130 21 L 137 33 L 135 53 L 130 48 L 129 36 C 121 31 113 31 106 32 C 99 31 91 31 83 36 L 82 48 Z" fill="#FFFFFF" stroke="#0B0919" stroke-width="4.5" stroke-linejoin="round"/>
+    <path d="M 78 34 L 84 23 L 96 22 L 88 31 Z" fill="#CBD0EC"/>
+    <path d="M 134 34 L 128 23 L 116 22 L 124 31 Z" fill="#CBD0EC"/>
+    <path d="M 85 28 Q 106 21 127 28" fill="none" stroke="#9AA3CC" stroke-width="2.3" stroke-linecap="round"/>
+    <path d="M 81 36 Q 93 30 106 31 Q 119 30 131 36" fill="none" stroke="#CBD0EC" stroke-width="2.6" stroke-linecap="round"/>
+    <path d="M 90 22 Q 106 18 122 22" fill="none" stroke="#DCE0F2" stroke-width="2" stroke-linecap="round"/>
+    <path d="M 77 53 L 75 33 L 82 21 C 89 17 98 15 106 15 C 114 15 123 17 130 21 L 137 33 L 135 53 L 130 48 L 129 36 C 121 31 113 31 106 32 C 99 31 91 31 83 36 L 82 48 Z" fill="none" stroke="#0B0919" stroke-width="4.4" stroke-linejoin="round"/>
+
+    <!-- jaunty tilted gold crown perched over his silver hair (fits cleanly inside viewBox) -->
+    <g transform="translate(88 18) rotate(-14) scale(0.84)">
+      <path d="M -14 10 L -16 -5 L -6 2 L 0 -10 L 6 2 L 16 -5 L 14 10 Z" fill="#FFC93C" stroke="#0B0919" stroke-width="3.8" stroke-linejoin="round"/>
+      <circle cx="-16" cy="-6" r="2.7" fill="#FFC93C" stroke="#0B0919" stroke-width="2"/>
+      <circle cx="0" cy="-11" r="2.9" fill="#FF5C7A" stroke="#0B0919" stroke-width="2"/>
+      <circle cx="16" cy="-6" r="2.7" fill="#FFC93C" stroke="#0B0919" stroke-width="2"/>
+    </g>
+
+    <!-- ultra-smug high arched brows ("too easy") -->
+    <path d="M 86 43 Q 93 39 100 43.5" fill="none" stroke="#0B0919" stroke-width="3.2" stroke-linecap="round"/>
+    <path d="M 112 43 Q 119 36.5 128 40.5" fill="none" stroke="#0B0919" stroke-width="3.2" stroke-linecap="round"/>
+
+    <!-- blindingly cool gleaming amber shades -->
+    <path d="M 83 49 L 102.5 49 L 101.5 59.5 C 101.5 61.5 99.5 62.5 97.5 62.5 L 88 62.5 C 85 62.5 83.5 61 83.5 59 Z" fill="#FFC93C"/>
+    <path d="M 109.5 49 L 129 49 L 128.5 59 C 128.5 61 127 62.5 124 62.5 L 114.5 62.5 C 112.5 62.5 110.5 61.5 110.5 59.5 Z" fill="#FFC93C"/>
+    <!-- warm amber upper slice -->
+    <path d="M 83.5 49 L 102 49 L 101.5 55 L 84 55 Z" fill="#F29E5E"/>
+    <path d="M 110 49 L 128.5 49 L 128 55 L 110.5 55 Z" fill="#F29E5E"/>
+    <!-- blinding white anime-glasses shine slashes -->
+    <path d="M 86 49.5 L 95.5 49.5 L 87.5 62 L 84 59 Z" fill="#FFFFFF"/>
+    <path d="M 97.5 49.5 L 101 49.5 L 94 62 L 91.5 62 Z" fill="#FFF6E5"/>
+    <path d="M 113 49.5 L 122.5 49.5 L 114.5 62 L 111 59 Z" fill="#FFFFFF"/>
+    <path d="M 124.5 49.5 L 128 49.5 L 121 62 L 118.5 62 Z" fill="#FFF6E5"/>
+    <path d="M 83 49 L 102.5 49 L 101.5 59.5 C 101.5 61.5 99.5 62.5 97.5 62.5 L 88 62.5 C 85 62.5 83.5 61 83.5 59 Z" fill="none" stroke="#0B0919" stroke-width="2.6" stroke-linejoin="round"/>
+    <path d="M 109.5 49 L 129 49 L 128.5 59 C 128.5 61 127 62.5 124 62.5 L 114.5 62.5 C 112.5 62.5 110.5 61.5 110.5 59.5 Z" fill="none" stroke="#0B0919" stroke-width="2.6" stroke-linejoin="round"/>
+    <path d="M 102.5 51 L 109.5 51" fill="none" stroke="#0B0919" stroke-width="2.8" stroke-linecap="round"/>
+    <path d="M 79.5 50 L 83 50 M 129 50 L 132.5 50" fill="none" stroke="#0B0919" stroke-width="2.8" stroke-linecap="round"/>
+    <!-- bright star glint on corner of shades -->
+    <path d="M 128 46 L 130 40 L 132 46 L 138 48 L 132 50 L 130 56 L 128 50 L 122 48 Z" fill="#FFFFFF" stroke="#0B0919" stroke-width="1.8" stroke-linejoin="round"/>
+
+    <!-- subtle nose hint -->
+    <path d="M 106 63.5 L 107.2 66.2 L 105.2 66.9" fill="none" stroke="#C98768" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+
+    <!-- ultra-arrogant crooked gloating smirk with sharp glint of teeth -->
+    <path d="M 94 74 C 102 74.5 113 72 122.5 66.2 C 121.5 72.5 115 76.8 106.5 76.8 C 101 76.8 97 75.8 94 74 Z" fill="#FFFFFF" stroke="#0B0919" stroke-width="2.6" stroke-linejoin="round"/>
+    <!-- cheek dimple tick -->
+    <path d="M 123.5 64.6 L 125.5 68" fill="none" stroke="#0B0919" stroke-width="2.2" stroke-linecap="round"/>
+  </g>
+</svg>

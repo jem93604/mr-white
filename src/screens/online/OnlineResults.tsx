@@ -1,3 +1,4 @@
+import { civilianWin, mascotWin, undercoverWin } from '../../assets';
 import { Avatar } from '../../components/Avatar';
 import { GameButton } from '../../components/GameButton';
 import { RoleIcon } from '../../components/RoleIcon';
@@ -26,6 +27,16 @@ export function OnlineResults({ view, pending, send }: OnlinePhaseProps) {
   const rankedPlayers = gamesPlayed > 0 ? sortPlayersByScore(players) : [];
   const topScore = rankedPlayers.length > 0 ? (rankedPlayers[0].score ?? 0) : 0;
 
+  const mrWhiteWon = results.outcome === 'mrwhite';
+  const undercoverWon = results.outcome === 'undercover';
+  const resultMascot = mrWhiteWon ? mascotWin : undercoverWon ? undercoverWin : civilianWin;
+  const resultMascotAlt = mrWhiteWon
+    ? 'Mr. White gloating arrogantly with a crown'
+    : undercoverWon
+      ? 'Undercover spy tipping their hat after winning'
+      : 'Civilian cheering happily with a magnifying glass after winning';
+  const resultMoodClass = 'mascot-mood--win';
+
   return (
     <div
       className="online-phase online-results"
@@ -33,9 +44,17 @@ export function OnlineResults({ view, pending, send }: OnlinePhaseProps) {
       data-outcome={results.outcome}
       data-reason={results.reason}
     >
-      <div className={`online-banner online-banner--${results.outcome}`}>
-        <span className="online-banner__title">{outcomeLabel(results.outcome)}</span>
-        <span className="online-banner__sub">{reasonLabel(results.reason)}</span>
+      <div className={`online-banner online-banner--${results.outcome} online-banner--with-mascot`}>
+        <img
+          className={`mascot-mood ${resultMoodClass} online-banner__mascot`}
+          src={resultMascot}
+          alt={resultMascotAlt}
+          draggable={false}
+        />
+        <div className="online-banner__copy">
+          <span className="online-banner__title">{outcomeLabel(results.outcome)}</span>
+          <span className="online-banner__sub">{reasonLabel(results.reason)}</span>
+        </div>
       </div>
 
       <div className="online-word-pair">
