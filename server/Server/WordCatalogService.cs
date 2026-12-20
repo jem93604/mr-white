@@ -53,6 +53,15 @@ public class WordCatalogService
         List<ManagedWordPair> stored = await _store.LoadWordCatalogAsync(cancellationToken);
         if (stored.Count == 0)
         {
+            List<ManagedWordPair> snapshot;
+            lock (_lock)
+            {
+                snapshot = _items.Select(x => x.Clone()).ToList();
+            }
+            if (snapshot.Count > 0)
+            {
+                await _store.UpsertWordPairsBulkAsync(snapshot, cancellationToken);
+            }
             return;
         }
 
@@ -61,7 +70,10 @@ public class WordCatalogService
             Dictionary<string, ManagedWordPair> byId = new Dictionary<string, ManagedWordPair>(StringComparer.OrdinalIgnoreCase);
             foreach (ManagedWordPair existing in _items)
             {
-                byId[existing.Id] = existing;
+                if (existing.IsBuiltin)
+                {
+                    byId[existing.Id] = existing;
+                }
             }
 
             foreach (ManagedWordPair row in stored)
@@ -166,6 +178,33 @@ public class WordCatalogService
         lock (_lock)
         {
             return ComputeStatsLocked();
+        }
+    }
+
+    public ManagedWordPair? SeedInMemorySpecialPair(string category, string a, string b, string packId)
+    {
+        lock (_lock)
+        {
+            HashSet<string> used = BuildActiveWordSetLocked(excludeId: null);
+            if (used.Contains(NormalizeKey(a)) || used.Contains(NormalizeKey(b)))
+            {
+                return null;
+            }
+            DateTimeOffset now = DateTimeOffset.UtcNow;
+            ManagedWordPair item = new ManagedWordPair
+            {
+                Id = DeterministicBuiltinId(new WordPair { Category = category, A = a, B = b }),
+                Category = NormalizeText(category),
+                A = NormalizeText(a),
+                B = NormalizeText(b),
+                IsBuiltin = false,
+                IsActive = true,
+                PackId = NormalizeOptionalId(packId),
+                CreatedAt = now,
+                UpdatedAt = now,
+            };
+            _items.Add(item);
+            return item;
         }
     }
 

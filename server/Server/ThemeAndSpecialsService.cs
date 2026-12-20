@@ -49,6 +49,32 @@ public class ThemeAndSpecialsService
         List<ThemeDefinition> storedThemes = await _store.LoadThemesAsync(cancellationToken);
         List<SpecialPack> storedSpecials = await _store.LoadSpecialPacksAsync(cancellationToken);
 
+        if (storedThemes.Count == 0)
+        {
+            List<ThemeDefinition> seedThemes;
+            lock (_lock)
+            {
+                seedThemes = _themes.Select(t => t.Clone()).ToList();
+            }
+            foreach (ThemeDefinition theme in seedThemes)
+            {
+                await _store.UpsertThemeAsync(theme, cancellationToken);
+            }
+        }
+
+        if (storedSpecials.Count == 0)
+        {
+            List<SpecialPack> seedSpecials;
+            lock (_lock)
+            {
+                seedSpecials = _specials.Select(s => s.Clone()).ToList();
+            }
+            foreach (SpecialPack pack in seedSpecials)
+            {
+                await _store.UpsertSpecialPackAsync(pack, cancellationToken);
+            }
+        }
+
         lock (_lock)
         {
             if (storedThemes.Count > 0)
@@ -733,20 +759,7 @@ public class ThemeAndSpecialsService
     {
         foreach ((string a, string b) in pairs)
         {
-            try
-            {
-                _wordCatalog.AddWordAsync(new CreateWordPairRequest
-                {
-                    Category = pack.Category,
-                    A = a,
-                    B = b,
-                    PackId = pack.Id,
-                }).GetAwaiter().GetResult();
-            }
-            catch (GameException)
-            {
-                // Skip safely if word already exists.
-            }
+            _wordCatalog.SeedInMemorySpecialPair(pack.Category, a, b, pack.Id);
         }
     }
 

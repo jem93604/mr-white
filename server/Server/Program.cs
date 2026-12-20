@@ -33,10 +33,16 @@ builder.Services.Configure<RoomCleanupOptions>(builder.Configuration.GetSection(
 builder.Services.Configure<RateLimitsOptions>(builder.Configuration.GetSection("RateLimits"));
 
 SupabaseOptions supabaseOptions = SupabaseOptions.LoadFrom(builder.Configuration);
+PostgresOptions postgresOptions = PostgresOptions.LoadFrom(builder.Configuration);
 builder.Services.AddSingleton(supabaseOptions);
+builder.Services.AddSingleton(postgresOptions);
 if (supabaseOptions.IsConfigured)
 {
     builder.Services.AddHttpClient<IPersistenceStore, SupabasePersistenceStore>();
+}
+else if (postgresOptions.IsConfigured)
+{
+    builder.Services.AddSingleton<IPersistenceStore, PostgresPersistenceStore>();
 }
 else
 {
