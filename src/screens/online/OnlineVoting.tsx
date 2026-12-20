@@ -1,10 +1,13 @@
 import { Avatar } from '../../components/Avatar';
-import { playerName, votingTargets } from '../../online/onlineLogic';
+import { tapLight } from '../../haptics';
+import { livingPlayers, playerName, votingTargets } from '../../online/onlineLogic';
+import { playTap } from '../../sound';
 import type { OnlinePhaseProps } from './phaseProps';
 
 export function OnlineVoting({ view, pending, send }: OnlinePhaseProps) {
   const { you, players, voting } = view;
   const targets = you.isAlive ? votingTargets(view) : [];
+  const living = livingPlayers(view);
   const tiedPlayers = players.filter((player) => voting.revoteCandidateIds.includes(player.id));
   const votedNames = voting.votedPlayerIds.map((id) => playerName(players, id));
 
@@ -64,8 +67,54 @@ export function OnlineVoting({ view, pending, send }: OnlinePhaseProps) {
         <div className="online-progress" data-testid="online-vote-progress">
           {voting.votedPlayerIds.length} of {voting.totalLivingPlayers} living players have voted
         </div>
-        {votedNames.length > 0 && (
+        {!you.isHost && votedNames.length > 0 && (
           <p className="online-hint">Voted: {votedNames.join(', ')}</p>
+        )}
+        {you.isHost && (
+          <ul className="online-roster">
+            {living.map((player) => {
+              const isYou = player.id === you.playerId;
+              const hasVoted = voting.votedPlayerIds.includes(player.id);
+              return (
+                <li
+                  key={player.id}
+                  className={`online-player ${isYou ? 'is-you' : ''}`}
+                  data-player-id={player.id}
+                  data-connected={String(player.isConnected)}
+                >
+                  <Avatar name={player.name} rosterIndex={players.indexOf(player)} size="xs" />
+                  <span className="online-player__name">{player.name}</span>
+                  <span className="online-player__status">
+                    {hasVoted ? 'Voted' : 'Waiting'}
+                  </span>
+                  <span
+                    className={`online-player__conn ${player.isConnected ? 'is-on' : ''}`}
+                    title={player.isConnected ? 'Connected' : 'Disconnected'}
+                  >
+                    <span className="online-dot" aria-hidden="true" />
+                    {player.isConnected ? 'On' : 'Off'}
+                  </span>
+                  {!player.isHost && !isYou && (
+                    <button
+                      type="button"
+                      className="online-small-btn online-small-btn--danger online-kick-btn"
+                      disabled={pending}
+                      onClick={() => {
+                        playTap();
+                        void tapLight();
+                        send('kick', { targetId: player.id });
+                      }}
+                      aria-label={`Kick ${player.name}`}
+                      data-testid="online-kick-btn"
+                      data-player-id={player.id}
+                    >
+                      Kick
+                    </button>
+                  )}
+                </li>
+              );
+            })}
+          </ul>
         )}
       </section>
 

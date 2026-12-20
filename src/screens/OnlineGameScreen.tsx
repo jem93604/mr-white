@@ -49,16 +49,19 @@ interface PrevSnapshot {
   phase: OnlinePhase;
   playerCount: number;
   hasVoted: boolean;
+  isHost: boolean;
 }
 
 export function OnlineGameScreen({ controller, onLeave }: OnlineGameScreenProps) {
   const view = controller.view;
   const [soundOn, setSoundOn] = useState<boolean>(() => isSoundEnabled());
+  const [becameHost, setBecameHost] = useState(false);
   const prevRef = useRef<PrevSnapshot | null>(null);
 
   useEffect(() => {
     if (!view) {
       prevRef.current = null;
+      setBecameHost(false);
       return;
     }
 
@@ -67,6 +70,7 @@ export function OnlineGameScreen({ controller, onLeave }: OnlineGameScreenProps)
       phase: view.phase,
       playerCount: view.players.length,
       hasVoted: view.you.hasVoted,
+      isHost: view.you.isHost,
     };
 
     const prev = prevRef.current;
@@ -74,10 +78,19 @@ export function OnlineGameScreen({ controller, onLeave }: OnlineGameScreenProps)
 
     // Skip the very first snapshot after mount or room switch so initial
     // load/reconnect never blasts sound.
-    if (!prev || prev.roomCode !== current.roomCode) return;
+    if (!prev || prev.roomCode !== current.roomCode) {
+      setBecameHost(false);
+      return;
+    }
 
-    if (current.phase === 'lobby' && prev.phase === 'lobby') {
-      if (current.playerCount > prev.playerCount) {
+    if (!prev.isHost && current.isHost) {
+      setBecameHost(true);
+    } else if (!current.isHost) {
+      setBecameHost(false);
+    }
+
+    if (current.phase === prev.phase) {
+      if (current.phase === 'lobby' && current.playerCount > prev.playerCount) {
         playJoin();
         void tapLight();
       } else if (current.playerCount < prev.playerCount) {
@@ -239,6 +252,19 @@ export function OnlineGameScreen({ controller, onLeave }: OnlineGameScreenProps)
           </div>
         )}
       </header>
+
+      {becameHost && (
+        <div className="online-host-notice" data-testid="online-host-notice" role="status">
+          <span className="online-host-notice__text">You are now the host.</span>
+          <button
+            type="button"
+            className="online-host-notice__dismiss"
+            onClick={() => setBecameHost(false)}
+          >
+            Got it
+          </button>
+        </div>
+      )}
 
       {controller.commandError && (
         <div className="online-error" data-testid="online-error-banner" role="alert">

@@ -35,6 +35,19 @@ public class KickResult
     }
 }
 
+// Returned by Leave so the endpoint knows whether any room remains to publish.
+public class LeaveResult
+{
+    public GameRoom? Room { get; }
+    public bool RoomRemoved { get; }
+
+    public LeaveResult(GameRoom? room, bool roomRemoved)
+    {
+        Room = room;
+        RoomRemoved = roomRemoved;
+    }
+}
+
 // The hub uses this to turn a join attempt into { ok, error } without exceptions.
 public class HubConnectionResult
 {
@@ -219,6 +232,42 @@ public class RoomManager
             room.Guess(actor, guess);
         }
         return room;
+    }
+
+    public LeaveResult Leave(string? code, string? token)
+    {
+        GameRoom room = RequireRoom(code);
+        bool roomRemoved = false;
+
+        lock (room.SyncRoot)
+        {
+            RoomPlayer actor = ResolvePlayer(room, token);
+            List<string> removedConnectionIds = room.Leave(actor);
+            foreach (string connectionId in removedConnectionIds)
+            {
+                _connections.TryRemove(connectionId, out _);
+            }
+
+            if (room.Players.Count == 0)
+            {
+                roomRemoved = true;
+            }
+        }
+
+        if (roomRemoved)
+        {
+            _rooms.TryRemove(room.Code, out _);
+            foreach (KeyValuePair<string, RoomConnection> connection in _connections)
+            {
+                if (connection.Value.RoomCode == room.Code)
+                {
+                    _connections.TryRemove(connection.Key, out _);
+                }
+            }
+            return new LeaveResult(null, true);
+        }
+
+        return new LeaveResult(room, false);
     }
 
     public KickResult Kick(string? code, string? token, string? targetId)

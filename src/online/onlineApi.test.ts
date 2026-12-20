@@ -6,6 +6,7 @@ import {
   onlineUrl,
   parseApiErrorMessage,
   resolveOnlineBaseUrl,
+  sendCommand,
 } from './onlineApi';
 
 afterEach(() => {
@@ -131,6 +132,23 @@ describe('apiRequest', () => {
     expect(error).toMatchObject({
       message: 'Unexpected response from the server.',
       status: 200,
+    });
+  });
+});
+
+describe('sendCommand', () => {
+  it('posts leave with the player token and no JSON body', async () => {
+    const fetchMock = vi.fn().mockResolvedValue(new Response('{"ok":true}', { status: 200 }));
+    vi.stubGlobal('fetch', fetchMock);
+
+    await expect(sendCommand('W7WC', 'secret', 'leave')).resolves.toBeUndefined();
+
+    expect(fetchMock).toHaveBeenCalledWith(onlineUrl('/api/rooms/W7WC/leave'), {
+      method: 'POST',
+      headers: {
+        'X-Player-Token': 'secret',
+      },
+      body: undefined,
     });
   });
 });

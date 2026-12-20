@@ -121,4 +121,5 @@ export type OnlineCommand =
   | 'continue'
   | 'guess'
   | 'restart'
+  | 'leave'
   | 'kick';

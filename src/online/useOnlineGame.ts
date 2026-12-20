@@ -597,6 +597,7 @@ export function useOnlineGame(options: OnlineGameOptions = {}): OnlineGameContro
   const leave = useCallback(async () => {
     generationRef.current += 1;
     const connection = connectionRef.current;
+    const session = sessionRef.current;
     connectionRef.current = null;
     sessionRef.current = null;
 
@@ -605,6 +606,13 @@ export function useOnlineGame(options: OnlineGameOptions = {}): OnlineGameContro
         await connection.stop();
       } catch {
         /* nothing left to stop */
+      }
+    }
+    if (session) {
+      try {
+        await sendCommand(session.roomCode, session.token, 'leave');
+      } catch {
+        /* still clear local session if offline or room already expired */
       }
     }
     await clearOnlineSession();

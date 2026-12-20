@@ -32,7 +32,7 @@ is just `{ "ok": true }` (or an error); the updated game state always arrives se
 | Header | When |
 | --- | --- |
 | `Content-Type: application/json` | On requests with a JSON body |
-| `X-Player-Token: <token>` | On `GET /api/rooms/{code}/state` and on **every** room command (`settings`, `start`, `card-seen`, `open-voting`, `vote`, `continue`, `guess`, `kick`, `restart`, `GET state`) |
+| `X-Player-Token: <token>` | On `GET /api/rooms/{code}/state` and on **every** room command (`settings`, `start`, `card-seen`, `open-voting`, `vote`, `continue`, `guess`, `kick`, `leave`, `restart`, `GET state`) |
 
 Create and join do not take a token. Missing token → `401 { "error": "Missing player token." }`;
 unknown token for that room → `401 { "error": "Invalid player token." }`.
@@ -194,18 +194,44 @@ omitted numeric fields become `0` and omitted category becomes `""`, which fails
 - Errors: `409 There is no Mr. White guess right now.`,
   `403 Only the eliminated Mr. White can guess.`, `400 Enter a guess.`, `401`, `404`, `429`.
 
-### `POST /api/rooms/{code}/kick` — host removes a player from the lobby
+### `POST /api/rooms/{code}/leave` — leave a room
+
+- Header: `X-Player-Token`. No body.
+- Available in any phase.
+- Success `200 { "ok": true }`; removes the player from the room and deletes their session score,
+  invalidates their token (`401` on subsequent `/state` and command requests), and detaches all of
+  their SignalR connections (without emitting `Kicked`).
+- If the leaving player was the host, host controls migrate automatically to the earliest-joined
+  remaining connected player (or the earliest remaining player if all are disconnected).
+- If the room becomes empty, it is removed immediately.
+- During active phases, leaving applies the same removal rules as mid-game kick (updates starter,
+  clears votes, collapses a broken revote, advances dealing/voting/Mr. White guess, and checks win
+  conditions immediately).
+- Errors: `401` missing/invalid token, `404 Room not found.`, `429`.
+
+### `POST /api/rooms/{code}/kick` — host removes a player
 
 - Header: `X-Player-Token` (host). Body: `{ "targetId": "<playerId>" }`.
-- Preconditions: phase `lobby`, target exists in the room, target is not the host.
+- Preconditions: target exists in the room and target is not the host. Allowed in **any** phase so
+  the host can remove disconnected/AFK players who would otherwise stall the game.
 - Success `200 { "ok": true }`; removes the player from the room and deletes their session score,
   invalidates their token (`401` on subsequent `/state` and command requests), detaches all of
   their SignalR connections, pushes `Kicked` (`{ "message": "You were removed from the room by the host." }`)
   to those connections, and publishes updated state to the remaining players.
+- During active phases:
+  - Adds the removed player to `eliminatedIds` and removes them from `votes` (both as voter and
+    as target) and `revoteCandidateIds`.
+  - Runs win checks immediately when appropriate (preserving Mr. White's guess in `elimination` if
+    the eliminated Mr. White is still in the room).
+  - Recomputes `starterId` if the starter was removed.
+  - Advances `dealing` → `discussion` if all remaining living players have seen their card.
+  - Tallies `voting` immediately if all remaining living players have voted; if removing a tied
+    candidate leaves ≤ 1 revote candidate, clears the revote and votes so living players vote freely.
+  - Advances `mrwhite-guess` (checking win or starting the next round) if the guesser is removed.
+  - Excludes removed players from `results.entries` and skips awarding them session score.
 - Errors: `401` missing/invalid token, `403 Only the host can do that.`,
   `404 Room not found.` / `404 Player not found.`,
-  `400 Pick a player to kick.` / `400 You cannot kick yourself.`,
-  `409 Players can only be kicked in the lobby.`, `429`.
+  `400 Pick a player to kick.` / `400 You cannot kick yourself.`, `429`.
 
 ### `POST /api/rooms/{code}/restart` — host returns to lobby
 
@@ -272,7 +298,7 @@ their **own personalized copy**; there is no shared broadcast payload.
 | `roomCode` | 4-char room code. |
 | `version` | Integer bumped on every room mutation, including connect/disconnect attach/detach. **Ignore any `StateMessage` whose `version` is lower than the last one you have seen.** (Equal versions can happen; accepting them is harmless.) |
 | `phase` | One of `lobby`, `dealing`, `discussion`, `voting`, `elimination`, `mrwhite-guess`, `results`. |
-| `hostId` | `playerId` of the host (the creator; never changes in Phase 1, even if disconnected or eliminated). |
+| `hostId` | `playerId` of the current host (creator initially; migrates to the earliest-joined connected remaining player, or earliest remaining player, if the host leaves). |
 | `roundNumber` | `0` in lobby, `1` after start, increments each time a new discussion round begins. |
 | `starterId` | `null` in lobby; otherwise the player who gives the first clue in the current round (dealt starter, or `activeStarter` after eliminations). |
 | `gamesPlayed` | Number of games completed in this room session (starts at `0`; increments once when transitioning to `results`; kept across restarts). |
@@ -362,8 +388,9 @@ results ──restart (host)──▶ lobby
 
 Key rules:
 
-- **Settings / host:** a host's role persists across disconnects and elimination; there is no host
-  migration in Phase 1.
+- **Settings / host:** a host's role persists across disconnects and elimination; if the host
+  leaves, host controls migrate to the earliest-joined connected remaining player (or earliest
+  remaining player if none are connected).
 - **Dealing:** roles are shuffled; the starter is any non-Mr. White player. Each player privately
   triggers `card-seen`; when all have, phase moves to `discussion` automatically.
 - **Voting:** only living players vote, for another living player. One vote per living player;
@@ -457,7 +484,7 @@ Exceeding a limit returns `429` with `{ "error": "Too many requests. Please wait
 | --- | --- | --- |
 | `create` | 5 / min | `POST /api/rooms` |
 | `join` | 20 / min | `POST /api/rooms/{code}/join` |
-| `command` | 120 / min | `GET /api/rooms/{code}/state` and every room command (`settings`, `start`, `card-seen`, `open-voting`, `vote`, `continue`, `guess`, `kick`, `restart`) |
+| `command` | 120 / min | `GET /api/rooms/{code}/state` and every room command (`settings`, `start`, `card-seen`, `open-voting`, `vote`, `continue`, `guess`, `kick`, `leave`, `restart`) |
 | `hub` | 60 / min | `/hubs/game` (negotiate/connect/poll requests) |
 
 Values are configurable under `RateLimits` in `appsettings.json` (`CreatePerMinute`,
@@ -562,5 +589,5 @@ The real app now implements the online flow in place of the earlier outline:
 
 ## Not covered in Phase 1
 
-Accounts, database persistence across server restarts, host migration, turn timers, spectators
+Accounts, database persistence across server restarts, turn timers, spectators
 outside the room, online leaderboard/history, and push notifications are out of scope.
