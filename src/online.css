@@ -529,56 +529,109 @@
 /* ── Lobby ────────────────────────────────────────────────────────── */
 .online-lobby__invite {
   display: flex;
-  flex-wrap: wrap;
+  flex-direction: column;
   align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  margin-top: 8px;
+  gap: 14px;
+  margin-top: 12px;
 }
 
 .online-lobby__share {
   display: flex;
-  flex: 1 1 150px;
   flex-direction: column;
-  align-items: flex-start;
+  align-items: center;
   gap: 8px;
+  text-align: center;
 }
 
 .online-qr {
+  position: relative;
   display: flex;
   flex: 0 0 auto;
   flex-direction: column;
   align-items: center;
-  gap: 5px;
-  padding: 9px 9px 7px;
+  gap: 10px;
+  padding: 12px 12px 11px;
   border: 3px solid var(--ink);
-  border-radius: 18px;
-  background: #ffffff;
-  box-shadow: 0 5px 0 var(--shadow-ink);
+  border-radius: 26px;
+  background:
+    radial-gradient(circle at 50% 40%, rgba(108, 76, 241, 0.34), transparent 68%),
+    radial-gradient(circle, rgba(185, 174, 250, 0.14) 1px, transparent 1.5px) 0 0 / 12px 12px,
+    var(--panel-2);
+  box-shadow:
+    inset 0 0 0 2.5px rgba(108, 76, 241, 0.7),
+    0 6px 0 var(--shadow-ink);
+}
+
+.online-qr__sparkle {
+  position: absolute;
+  pointer-events: none;
+  z-index: 2;
+  filter: drop-shadow(0 2px 0 var(--shadow-ink));
+}
+
+.online-qr__sparkle--tr {
+  top: -10px;
+  right: -9px;
+  animation: qrSparkle 3.2s ease-in-out infinite;
+}
+
+.online-qr__sparkle--bl {
+  bottom: 30px;
+  left: -9px;
+  animation: qrSparkle 3.2s ease-in-out -1.5s infinite;
+}
+
+@keyframes qrSparkle {
+  0%,
+  100% {
+    transform: scale(1) rotate(-6deg);
+  }
+  50% {
+    transform: scale(1.16) rotate(8deg);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .online-qr__sparkle {
+    animation: none;
+  }
 }
 
 .online-qr__frame {
   display: flex;
   align-items: center;
   justify-content: center;
-  border-radius: 8px;
+  border: 2.5px solid var(--ink);
+  border-radius: 15px;
   overflow: hidden;
-  background: #ffffff;
+  background: var(--cream);
+  box-shadow:
+    0 0 0 2px rgba(185, 174, 250, 0.45),
+    0 3px 0 var(--shadow-ink);
 }
 
 .online-qr__img {
   display: block;
-  width: 100%;
-  height: 100%;
+  flex: 0 0 auto;
+  max-width: 100%;
+  height: auto;
 }
 
 .online-qr__caption {
+  display: inline-flex;
+  align-items: center;
+  padding: 4px 14px 3px;
+  border: 2.5px solid var(--ink);
+  border-radius: 999px;
+  background: var(--yellow);
   font-family: var(--font-head);
   font-weight: 700;
-  font-size: 11px;
-  letter-spacing: 0.05em;
+  font-size: 11.5px;
+  line-height: 1.25;
+  letter-spacing: 0.08em;
   text-transform: uppercase;
   color: var(--ink);
+  box-shadow: 0 2px 0 var(--yellow-edge);
 }
 
 .online-copy-btn {

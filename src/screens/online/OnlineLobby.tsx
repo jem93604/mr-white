@@ -133,8 +133,9 @@ export function OnlineLobby({
       <div>
         <h1 className="online-title">Lobby</h1>
         <div className="online-lobby__invite">
+          <InviteQrCode url={inviteUrl} size={208} />
           <div className="online-lobby__share">
-            <p className="online-hint">
+            <p className="online-hint online-hint--center">
               Share this code: <strong className="online-hint__code">{view.roomCode}</strong>
             </p>
             <button
@@ -147,7 +148,6 @@ export function OnlineLobby({
               {copyState === 'copied' ? 'Link copied!' : 'Copy invite link'}
             </button>
           </div>
-          <InviteQrCode url={inviteUrl} size={136} />
         </div>
         {copyState === 'fallback' && (
           <div className="online-invite-fallback" data-testid="online-invite-fallback">
