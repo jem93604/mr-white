@@ -22,6 +22,7 @@ export interface OnlineSettings {
   undercoverCount: number;
   mrWhiteCount: number;
   category: string;
+  mrWhiteHints?: boolean;
 }
 
 export interface OnlinePlayer {
@@ -72,6 +73,8 @@ export interface OnlineYou {
   votedFor: string | null;
   role: OnlineRole | null;
   word: string | null;
+  hint?: string | null;
+  hintCategory?: string | null;
   canEditSettings: boolean;
   canStart: boolean;
   canMarkCardSeen: boolean;

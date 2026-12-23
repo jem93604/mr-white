@@ -112,6 +112,8 @@ export interface Deal {
   civilianWord: string;
   undercoverWord: string;
   category: string;
+  /** Subtle clue shared by both words; shown only to Mr. White when hints are enabled. */
+  hint: string;
   /** Player who gives the first clue. Never Mr. White. */
   starterId: string;
   pairKey: string;
@@ -160,6 +162,7 @@ export function dealRound(
     civilianWord: choice.civilianWord,
     undercoverWord: choice.undercoverWord,
     category: choice.pair.category,
+    hint: choice.pair.hint,
     starterId,
     pairKey: choice.pairKey,
     usedKeys: choice.usedKeys,

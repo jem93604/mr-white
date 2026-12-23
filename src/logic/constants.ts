@@ -13,6 +13,7 @@ export const DEFAULT_SETTINGS = {
   undercoverCount: 1,
   mrWhiteCount: 1,
   category: 'All',
+  mrWhiteHints: false,
 } as const;
 
 export const ALL_CATEGORY = 'All';

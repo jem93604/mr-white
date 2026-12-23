@@ -61,4 +61,19 @@ describe('word list', () => {
       expect(WORDS.some((p) => p.category === category)).toBe(true);
     }
   });
+
+  it('every pair has a non-empty trimmed hint that does not reveal either word', () => {
+    const escapeRegex = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    for (const pair of WORDS) {
+      expect(typeof pair.hint).toBe('string');
+      expect(pair.hint.trim().length).toBeGreaterThan(0);
+      expect(pair.hint.trim()).toBe(pair.hint);
+
+      const loweredHint = norm(pair.hint);
+      for (const word of [pair.a, pair.b]) {
+        const pattern = new RegExp(`\\b${escapeRegex(norm(word))}\\b`, 'i');
+        expect(pattern.test(loweredHint), `hint "${pair.hint}" leaks word "${word}"`).toBe(false);
+      }
+    }
+  });
 });

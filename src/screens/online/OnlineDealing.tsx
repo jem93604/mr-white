@@ -3,6 +3,7 @@ import { App as CapApp } from '@capacitor/app';
 import { Avatar } from '../../components/Avatar';
 import { cardBack, civilianShush, mascotShush, undercoverShush } from '../../assets';
 import { GameButton } from '../../components/GameButton';
+import { MrWhiteHint } from '../../components/MrWhiteHint';
 import { RoleIcon } from '../../components/RoleIcon';
 import { tapLight } from '../../haptics';
 import { roleLabel } from '../../online/onlineLogic';
@@ -12,11 +13,18 @@ import type { OnlinePhaseProps } from './phaseProps';
 export function OnlineDealing({ view, pending, send }: OnlinePhaseProps) {
   const { you, players } = view;
   const [revealed, setRevealed] = useState(false);
+  const [hintRevealed, setHintRevealed] = useState(false);
 
-  // A new deal always starts face down.
+  // A new deal always starts face down with any hint concealed.
   useEffect(() => {
     setRevealed(false);
+    setHintRevealed(false);
   }, [view.phase, view.roundNumber]);
+
+  // Hiding the card also re-conceals any revealed Mr. White hint.
+  useEffect(() => {
+    if (!revealed) setHintRevealed(false);
+  }, [revealed]);
 
   // Hide the card when the app is backgrounded or the tab is hidden, the
   // same privacy rule the offline pass screen follows.
@@ -111,7 +119,7 @@ export function OnlineDealing({ view, pending, send }: OnlinePhaseProps) {
                   </span>
                 </>
               )}
-              <span className="card-category">{view.settings.category}</span>
+              {role !== 'mrwhite' && <span className="card-category">{view.settings.category}</span>}
             </>
           ) : (
             <button
@@ -126,6 +134,16 @@ export function OnlineDealing({ view, pending, send }: OnlinePhaseProps) {
             </button>
           )}
         </div>
+
+        {revealed && role === 'mrwhite' && you.hint && (
+          <MrWhiteHint
+            hint={you.hint}
+            category={you.hintCategory}
+            revealed={hintRevealed}
+            onToggle={() => setHintRevealed((open) => !open)}
+            testIdPrefix="online-mrwhite-hint"
+          />
+        )}
 
         {revealed && (
           <GameButton

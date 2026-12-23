@@ -99,6 +99,7 @@ describe('round trip: save then load', () => {
       undercoverCount: 2,
       mrWhiteCount: 1,
       category: 'Food',
+      mrWhiteHints: true,
     };
     expect(await saveSettings(settings)).toBe(true);
     expect(await loadSettings()).toEqual(settings);
@@ -226,7 +227,29 @@ describe('sanitizeSettings', () => {
 
   it('repairs an invalid category while keeping valid counts', () => {
     const raw = envelope({ playerCount: 8, undercoverCount: 2, mrWhiteCount: 1, category: 'Bogus' });
-    expect(sanitizeSettings(raw)).toEqual({ playerCount: 8, undercoverCount: 2, mrWhiteCount: 1, category: ALL_CATEGORY });
+    expect(sanitizeSettings(raw)).toEqual({
+      playerCount: 8,
+      undercoverCount: 2,
+      mrWhiteCount: 1,
+      category: ALL_CATEGORY,
+      mrWhiteHints: false,
+    });
+  });
+
+  it('defaults mrWhiteHints to false when missing or non-boolean', () => {
+    expect(
+      sanitizeSettings(envelope({ playerCount: 6, undercoverCount: 1, mrWhiteCount: 1, category: 'Food' })).mrWhiteHints,
+    ).toBe(false);
+    expect(
+      sanitizeSettings(
+        envelope({ playerCount: 6, undercoverCount: 1, mrWhiteCount: 1, category: 'Food', mrWhiteHints: 'yes' }),
+      ).mrWhiteHints,
+    ).toBe(false);
+    expect(
+      sanitizeSettings(
+        envelope({ playerCount: 6, undercoverCount: 1, mrWhiteCount: 1, category: 'Food', mrWhiteHints: true }),
+      ).mrWhiteHints,
+    ).toBe(true);
   });
 
   it('replaces non-numeric fields with defaults', () => {
@@ -235,7 +258,7 @@ describe('sanitizeSettings', () => {
   });
 
   it('accepts a valid stored combination unchanged', () => {
-    const settings: Settings = { playerCount: 11, undercoverCount: 3, mrWhiteCount: 2, category: 'Jobs' };
+    const settings: Settings = { playerCount: 11, undercoverCount: 3, mrWhiteCount: 2, category: 'Jobs', mrWhiteHints: false };
     expect(sanitizeSettings(envelope(settings))).toEqual(settings);
   });
 
@@ -331,7 +354,7 @@ describe('clearScores', () => {
       { id: 'p1', name: 'Ada' },
       { id: 'p2', name: 'Bela' },
     ];
-    const settings: Settings = { playerCount: 6, undercoverCount: 1, mrWhiteCount: 1, category: 'Nature' };
+    const settings: Settings = { playerCount: 6, undercoverCount: 1, mrWhiteCount: 1, category: 'Nature', mrWhiteHints: true };
 
     await savePlayers(players);
     await saveSettings(settings);

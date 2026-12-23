@@ -58,6 +58,7 @@ export function OnlineLobby({
   const [undercoverCount, setUndercoverCount] = useState(String(settings.undercoverCount));
   const [mrWhiteCount, setMrWhiteCount] = useState(String(settings.mrWhiteCount));
   const [category, setCategory] = useState(settings.category);
+  const [mrWhiteHints, setMrWhiteHints] = useState(Boolean(settings.mrWhiteHints));
   const [copyState, setCopyState] = useState<'idle' | 'copied' | 'fallback'>('idle');
   const lastSettingsRef = useRef(settings);
   const copyTimerRef = useRef<number | null>(null);
@@ -102,6 +103,9 @@ export function OnlineLobby({
     }
     if (previous.mrWhiteCount !== settings.mrWhiteCount) setMrWhiteCount(String(settings.mrWhiteCount));
     if (previous.category !== settings.category) setCategory(settings.category);
+    if (Boolean(previous.mrWhiteHints) !== Boolean(settings.mrWhiteHints)) {
+      setMrWhiteHints(Boolean(settings.mrWhiteHints));
+    }
     lastSettingsRef.current = settings;
   }, [settings]);
 
@@ -120,6 +124,7 @@ export function OnlineLobby({
         undercoverCount: Number(undercoverCount),
         mrWhiteCount: Number(mrWhiteCount),
         category,
+        mrWhiteHints,
       },
     });
   };
@@ -338,6 +343,30 @@ export function OnlineLobby({
             </button>
           )}
 
+          <div className="online-hint-toggle">
+            <div className="online-hint-toggle__info">
+              <span className="online-hint-toggle__label" id="online-mrwhite-hints-label">
+                Mr. White hints
+              </span>
+              <span className="online-hint-toggle__helper">
+                Private tap-to-reveal category &amp; clue for Mr. White only
+              </span>
+            </div>
+            <button
+              type="button"
+              role="switch"
+              aria-checked={mrWhiteHints}
+              aria-labelledby="online-mrwhite-hints-label"
+              className={`toggle-pill ${mrWhiteHints ? 'is-on' : ''}`}
+              disabled={pending}
+              onClick={() => setMrWhiteHints((on) => !on)}
+              data-testid="online-settings-mrwhite-hints"
+            >
+              <span className="toggle-pill__thumb" aria-hidden="true" />
+              <span className="toggle-pill__label">{mrWhiteHints ? 'On' : 'Off'}</span>
+            </button>
+          </div>
+
           <GameButton
             variant="secondary"
             size="md"
@@ -371,7 +400,14 @@ export function OnlineLobby({
             </GameButton>
           </>
         ) : (
-          <p className="online-hint online-hint--center">Waiting for the host to start…</p>
+          <>
+            {settings.mrWhiteHints && (
+              <p className="online-note online-note--center" data-testid="online-hints-enabled-note">
+                Mr. White hints are ON for this room (private to Mr. White).
+              </p>
+            )}
+            <p className="online-hint online-hint--center">Waiting for the host to start…</p>
+          </>
         )}
       </div>
     </div>

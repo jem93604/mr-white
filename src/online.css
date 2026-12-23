@@ -1352,3 +1352,40 @@
 .online-elim-card__mascot {
   width: 92px;
 }
+
+/* ── Mr. White private hints (online screens) ─────────────────────── */
+.online-hint-toggle {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 10px 12px;
+  border: 2.5px solid var(--ink);
+  border-radius: 16px;
+  background: var(--panel-2);
+}
+
+.online-hint-toggle__info {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.online-hint-toggle__label {
+  font-family: var(--font-head);
+  font-weight: 700;
+  font-size: 14px;
+  color: var(--cream);
+}
+
+.online-hint-toggle__helper {
+  font-size: 11.5px;
+  font-weight: 700;
+  color: var(--muted);
+  line-height: 1.25;
+}
+
+.online-note--center {
+  text-align: center;
+}

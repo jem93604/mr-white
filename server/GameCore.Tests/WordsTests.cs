@@ -115,4 +115,25 @@ public class WordsTests
             Assert.True(found);
         }
     }
+
+    [Fact]
+    public void EveryPair_HasNonEmptyHintThatDoesNotRevealEitherWord()
+    {
+        foreach (WordPair pair in Words.All)
+        {
+            Assert.NotNull(pair.Hint);
+            Assert.Equal(pair.Hint.Trim(), pair.Hint);
+            Assert.True(pair.Hint.Length > 0);
+
+            foreach (string word in new string[] { pair.A, pair.B })
+            {
+                string pattern = @"\b" + System.Text.RegularExpressions.Regex.Escape(Norm(word)) + @"\b";
+                bool leaks = System.Text.RegularExpressions.Regex.IsMatch(
+                    Norm(pair.Hint),
+                    pattern,
+                    System.Text.RegularExpressions.RegexOptions.IgnoreCase);
+                Assert.False(leaks, "Hint \"" + pair.Hint + "\" leaks word \"" + word + "\"");
+            }
+        }
+    }
 }

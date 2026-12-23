@@ -2,626 +2,751 @@
   {
     "category": "Food",
     "a": "coffee",
-    "b": "tea"
+    "b": "tea",
+    "hint": "Warm mug pick-me-up"
   },
   {
     "category": "Food",
     "a": "pizza",
-    "b": "burger"
+    "b": "burger",
+    "hint": "Handheld fast-food favorite"
   },
   {
     "category": "Food",
     "a": "dosa",
-    "b": "idli"
+    "b": "idli",
+    "hint": "South Indian breakfast staple"
   },
   {
     "category": "Food",
     "a": "biryani",
-    "b": "pulao"
+    "b": "pulao",
+    "hint": "Fragrant spiced grain dish"
   },
   {
     "category": "Food",
     "a": "mango",
-    "b": "banana"
+    "b": "banana",
+    "hint": "Sweet tropical fruit"
   },
   {
     "category": "Food",
     "a": "chocolate",
-    "b": "ice cream"
+    "b": "ice cream",
+    "hint": "Indulgent sweet treat"
   },
   {
     "category": "Food",
     "a": "milk",
-    "b": "curd"
+    "b": "curd",
+    "hint": "Everyday dairy staple"
   },
   {
     "category": "Food",
     "a": "rice",
-    "b": "noodles"
+    "b": "noodles",
+    "hint": "Base for stir-fries and bowls"
   },
   {
     "category": "Food",
     "a": "sadya",
-    "b": "payasam"
+    "b": "payasam",
+    "hint": "Festive Kerala feast highlight"
   },
   {
     "category": "Food",
     "a": "samosa",
-    "b": "pakora"
+    "b": "pakora",
+    "hint": "Crispy evening snack"
   },
   {
     "category": "Food",
     "a": "chapati",
-    "b": "paratha"
+    "b": "paratha",
+    "hint": "Griddle-cooked flatbread"
   },
   {
     "category": "Food",
     "a": "apple",
-    "b": "pear"
+    "b": "pear",
+    "hint": "Crisp orchard fruit"
   },
   {
     "category": "Food",
     "a": "tomato",
-    "b": "onion"
+    "b": "onion",
+    "hint": "Kitchen cooking staple"
   },
   {
     "category": "Food",
     "a": "butter",
-    "b": "cheese"
+    "b": "cheese",
+    "hint": "Rich spread or topping"
   },
   {
     "category": "Food",
     "a": "juice",
-    "b": "smoothie"
+    "b": "smoothie",
+    "hint": "Chilled fruity drink"
   },
   {
     "category": "Food",
     "a": "cake",
-    "b": "pastry"
+    "b": "pastry",
+    "hint": "Sweet bakery delight"
   },
   {
     "category": "Places",
     "a": "beach",
-    "b": "lake"
+    "b": "lake",
+    "hint": "Popular waterfront hangout"
   },
   {
     "category": "Places",
     "a": "school",
-    "b": "college"
+    "b": "college",
+    "hint": "Place for classes and exams"
   },
   {
     "category": "Places",
     "a": "hospital",
-    "b": "clinic"
+    "b": "clinic",
+    "hint": "Where you see a doctor"
   },
   {
     "category": "Places",
     "a": "airport",
-    "b": "railway station"
+    "b": "railway station",
+    "hint": "Busy departure hub"
   },
   {
     "category": "Places",
     "a": "temple",
-    "b": "church"
+    "b": "church",
+    "hint": "Quiet place of worship"
   },
   {
     "category": "Places",
     "a": "cinema",
-    "b": "auditorium"
+    "b": "auditorium",
+    "hint": "Rows of seats facing a stage"
   },
   {
     "category": "Places",
     "a": "market",
-    "b": "mall"
+    "b": "mall",
+    "hint": "Crowd-filled shopping spot"
   },
   {
     "category": "Places",
     "a": "river",
-    "b": "canal"
+    "b": "canal",
+    "hint": "Long stretch of flowing water"
   },
   {
     "category": "Places",
     "a": "hotel",
-    "b": "hostel"
+    "b": "hostel",
+    "hint": "Paid place to stay overnight"
   },
   {
     "category": "Places",
     "a": "library",
-    "b": "bookshop"
+    "b": "bookshop",
+    "hint": "Walls lined with shelves"
   },
   {
     "category": "Places",
     "a": "village",
-    "b": "town"
+    "b": "town",
+    "hint": "Close-knit community settlement"
   },
   {
     "category": "Places",
     "a": "island",
-    "b": "peninsula"
+    "b": "peninsula",
+    "hint": "Land bordered by water"
   },
   {
     "category": "Places",
     "a": "farm",
-    "b": "garden"
+    "b": "garden",
+    "hint": "Patch of tended greenery"
   },
   {
     "category": "Places",
     "a": "mountain",
-    "b": "hill"
+    "b": "hill",
+    "hint": "High ground with a view"
   },
   {
     "category": "Things",
     "a": "pen",
-    "b": "pencil"
+    "b": "pencil",
+    "hint": "Pocket writing tool"
   },
   {
     "category": "Things",
     "a": "laptop",
-    "b": "tablet"
+    "b": "tablet",
+    "hint": "Portable screen device"
   },
   {
     "category": "Things",
     "a": "bus",
-    "b": "train"
+    "b": "train",
+    "hint": "Ticketed mass transit"
   },
   {
     "category": "Things",
     "a": "bicycle",
-    "b": "scooter"
+    "b": "scooter",
+    "hint": "Two-wheeled ride"
   },
   {
     "category": "Things",
     "a": "umbrella",
-    "b": "raincoat"
+    "b": "raincoat",
+    "hint": "Monsoon weather gear"
   },
   {
     "category": "Things",
     "a": "mirror",
-    "b": "window"
+    "b": "window",
+    "hint": "Flat pane of glass"
   },
   {
     "category": "Things",
     "a": "watch",
-    "b": "clock"
+    "b": "clock",
+    "hint": "Tracks the passing hours"
   },
   {
     "category": "Things",
     "a": "sofa",
-    "b": "bed"
+    "b": "bed",
+    "hint": "Soft furniture for lounging"
   },
   {
     "category": "Things",
     "a": "guitar",
-    "b": "violin"
+    "b": "violin",
+    "hint": "Wooden instrument with strings"
   },
   {
     "category": "Things",
     "a": "shirt",
-    "b": "saree"
+    "b": "saree",
+    "hint": "Worn for daily or formal wear"
   },
   {
     "category": "Things",
     "a": "spoon",
-    "b": "fork"
+    "b": "fork",
+    "hint": "Everyday dining utensil"
   },
   {
     "category": "Things",
     "a": "phone",
-    "b": "radio"
+    "b": "radio",
+    "hint": "Carries voices across distance"
   },
   {
     "category": "Things",
     "a": "key",
-    "b": "lock"
+    "b": "lock",
+    "hint": "Keeps things secure"
   },
   {
     "category": "Things",
     "a": "candle",
-    "b": "lamp"
+    "b": "lamp",
+    "hint": "Gives off a warm glow"
   },
   {
     "category": "Things",
     "a": "bag",
-    "b": "suitcase"
+    "b": "suitcase",
+    "hint": "Packs your belongings"
   },
   {
     "category": "Things",
     "a": "pillow",
-    "b": "blanket"
+    "b": "blanket",
+    "hint": "Bedtime comfort item"
   },
   {
     "category": "Things",
     "a": "knife",
-    "b": "scissors"
+    "b": "scissors",
+    "hint": "Sharp cutting tool"
   },
   {
     "category": "Things",
     "a": "bottle",
-    "b": "glass"
+    "b": "glass",
+    "hint": "Holds something to sip"
   },
   {
     "category": "Animals",
     "a": "lion",
-    "b": "tiger"
+    "b": "tiger",
+    "hint": "Apex wild predator"
   },
   {
     "category": "Animals",
     "a": "crow",
-    "b": "eagle"
+    "b": "eagle",
+    "hint": "Keen-eyed flyer"
   },
   {
     "category": "Animals",
     "a": "dog",
-    "b": "wolf"
+    "b": "wolf",
+    "hint": "Loyal pack creature"
   },
   {
     "category": "Animals",
     "a": "cow",
-    "b": "buffalo"
+    "b": "buffalo",
+    "hint": "Heavy grazing farm animal"
   },
   {
     "category": "Animals",
     "a": "frog",
-    "b": "toad"
+    "b": "toad",
+    "hint": "Leaping amphibian"
   },
   {
     "category": "Animals",
     "a": "dolphin",
-    "b": "shark"
+    "b": "shark",
+    "hint": "Sleek ocean swimmer"
   },
   {
     "category": "Animals",
     "a": "cat",
-    "b": "leopard"
+    "b": "leopard",
+    "hint": "Agile clawed stalker"
   },
   {
     "category": "Animals",
     "a": "horse",
-    "b": "donkey"
+    "b": "donkey",
+    "hint": "Hoofed work animal"
   },
   {
     "category": "Animals",
     "a": "snake",
-    "b": "lizard"
+    "b": "lizard",
+    "hint": "Scaly cold-blooded reptile"
   },
   {
     "category": "Animals",
     "a": "bee",
-    "b": "wasp"
+    "b": "wasp",
+    "hint": "Buzzing stinging insect"
   },
   {
     "category": "Animals",
     "a": "elephant",
-    "b": "rhino"
+    "b": "rhino",
+    "hint": "Massive thick-skinned giant"
   },
   {
     "category": "Animals",
     "a": "parrot",
-    "b": "pigeon"
+    "b": "pigeon",
+    "hint": "Common feathered bird"
   },
   {
     "category": "Animals",
     "a": "rabbit",
-    "b": "squirrel"
+    "b": "squirrel",
+    "hint": "Quick furry nibbler"
   },
   {
     "category": "Animals",
     "a": "crab",
-    "b": "prawn"
+    "b": "prawn",
+    "hint": "Hard-shelled seafood"
   },
   {
     "category": "Activities",
     "a": "cricket",
-    "b": "football"
+    "b": "football",
+    "hint": "Huge stadium team sport"
   },
   {
     "category": "Activities",
     "a": "singing",
-    "b": "dancing"
+    "b": "dancing",
+    "hint": "Expressive stage performance"
   },
   {
     "category": "Activities",
     "a": "swimming",
-    "b": "diving"
+    "b": "diving",
+    "hint": "Done in deep water"
   },
   {
     "category": "Activities",
     "a": "cooking",
-    "b": "baking"
+    "b": "baking",
+    "hint": "Making something tasty"
   },
   {
     "category": "Activities",
     "a": "chess",
-    "b": "carrom"
+    "b": "carrom",
+    "hint": "Classic tabletop board game"
   },
   {
     "category": "Activities",
     "a": "trekking",
-    "b": "camping"
+    "b": "camping",
+    "hint": "Outdoor nature getaway"
   },
   {
     "category": "Activities",
     "a": "wedding",
-    "b": "party"
+    "b": "party",
+    "hint": "Lively group celebration"
   },
   {
     "category": "Activities",
     "a": "Onam",
-    "b": "Vishu"
+    "b": "Vishu",
+    "hint": "Joyful Kerala festival"
   },
   {
     "category": "Activities",
     "a": "painting",
-    "b": "drawing"
+    "b": "drawing",
+    "hint": "Hands-on visual art"
   },
   {
     "category": "Activities",
     "a": "running",
-    "b": "walking"
+    "b": "walking",
+    "hint": "Moving on foot outdoors"
   },
   {
     "category": "Activities",
     "a": "fishing",
-    "b": "hunting"
+    "b": "hunting",
+    "hint": "Patient wild pursuit"
   },
   {
     "category": "Activities",
     "a": "reading",
-    "b": "writing"
+    "b": "writing",
+    "hint": "Quiet time with pages"
   },
   {
     "category": "Activities",
     "a": "yoga",
-    "b": "gym"
+    "b": "gym",
+    "hint": "Fitness and strength routine"
   },
   {
     "category": "Activities",
     "a": "kite flying",
-    "b": "skating"
+    "b": "skating",
+    "hint": "Breezy outdoor pastime"
   },
   {
     "category": "Jobs",
     "a": "doctor",
-    "b": "nurse"
+    "b": "nurse",
+    "hint": "Cares for hospital patients"
   },
   {
     "category": "Jobs",
     "a": "teacher",
-    "b": "professor"
+    "b": "professor",
+    "hint": "Guides students in class"
   },
   {
     "category": "Jobs",
     "a": "police",
-    "b": "soldier"
+    "b": "soldier",
+    "hint": "Uniformed protector"
   },
   {
     "category": "Jobs",
     "a": "driver",
-    "b": "pilot"
+    "b": "pilot",
+    "hint": "Steers passengers safely"
   },
   {
     "category": "Jobs",
     "a": "farmer",
-    "b": "gardener"
+    "b": "gardener",
+    "hint": "Works closely with soil"
   },
   {
     "category": "Jobs",
     "a": "chef",
-    "b": "waiter"
+    "b": "waiter",
+    "hint": "Key restaurant staff"
   },
   {
     "category": "Jobs",
     "a": "singer",
-    "b": "actor"
+    "b": "actor",
+    "hint": "Spotlight entertainer"
   },
   {
     "category": "Jobs",
     "a": "painter",
-    "b": "sculptor"
+    "b": "sculptor",
+    "hint": "Gallery studio artist"
   },
   {
     "category": "Jobs",
     "a": "lawyer",
-    "b": "judge"
+    "b": "judge",
+    "hint": "Works inside a courtroom"
   },
   {
     "category": "Jobs",
     "a": "engineer",
-    "b": "architect"
+    "b": "architect",
+    "hint": "Designs and builds structures"
   },
   {
     "category": "Nature",
     "a": "rain",
-    "b": "storm"
+    "b": "storm",
+    "hint": "Dark clouds overhead"
   },
   {
     "category": "Nature",
     "a": "sun",
-    "b": "moon"
+    "b": "moon",
+    "hint": "Bright body in the sky"
   },
   {
     "category": "Nature",
     "a": "sea",
-    "b": "pond"
+    "b": "pond",
+    "hint": "Open body of water"
   },
   {
     "category": "Nature",
     "a": "forest",
-    "b": "jungle"
+    "b": "jungle",
+    "hint": "Dense canopy of trees"
   },
   {
     "category": "Nature",
     "a": "flower",
-    "b": "leaf"
+    "b": "leaf",
+    "hint": "Part of a growing plant"
   },
   {
     "category": "Nature",
     "a": "fire",
-    "b": "smoke"
+    "b": "smoke",
+    "hint": "Heat rising into the air"
   },
   {
     "category": "Nature",
     "a": "cloud",
-    "b": "fog"
+    "b": "fog",
+    "hint": "Hazy misty veil"
   },
   {
     "category": "Nature",
     "a": "snow",
-    "b": "ice"
+    "b": "ice",
+    "hint": "Frozen winter chill"
   },
   {
     "category": "Nature",
     "a": "rainbow",
-    "b": "lightning"
+    "b": "lightning",
+    "hint": "Dramatic sky sight"
   },
   {
     "category": "Nature",
     "a": "volcano",
-    "b": "earthquake"
+    "b": "earthquake",
+    "hint": "Powerful force underground"
   },
   {
     "category": "School and home",
     "a": "book",
-    "b": "notebook"
+    "b": "notebook",
+    "hint": "Bound stack of pages"
   },
   {
     "category": "School and home",
     "a": "bench",
-    "b": "chair"
+    "b": "chair",
+    "hint": "Everyday place to sit"
   },
   {
     "category": "School and home",
     "a": "blackboard",
-    "b": "whiteboard"
+    "b": "whiteboard",
+    "hint": "Front-of-class display"
   },
   {
     "category": "School and home",
     "a": "exam",
-    "b": "lecture"
+    "b": "lecture",
+    "hint": "Serious classroom session"
   },
   {
     "category": "School and home",
     "a": "homework",
-    "b": "project"
+    "b": "project",
+    "hint": "Assignment with a deadline"
   },
   {
     "category": "School and home",
     "a": "uniform",
-    "b": "costume"
+    "b": "costume",
+    "hint": "Matching themed outfit"
   },
   {
     "category": "School and home",
     "a": "door",
-    "b": "gate"
+    "b": "gate",
+    "hint": "Swinging entry point"
   },
   {
     "category": "School and home",
     "a": "roof",
-    "b": "ceiling"
+    "b": "ceiling",
+    "hint": "Shelter overhead"
   },
   {
     "category": "School and home",
     "a": "stairs",
-    "b": "lift"
+    "b": "lift",
+    "hint": "Gets you between floors"
   },
   {
     "category": "School and home",
     "a": "fan",
-    "b": "air conditioner"
+    "b": "air conditioner",
+    "hint": "Cools a stuffy room"
   },
   {
     "category": "Travel",
     "a": "car",
-    "b": "taxi"
+    "b": "taxi",
+    "hint": "Four-wheeled road ride"
   },
   {
     "category": "Travel",
     "a": "bus stop",
-    "b": "metro station"
+    "b": "metro station",
+    "hint": "Daily commuter pickup point"
   },
   {
     "category": "Travel",
     "a": "ship",
-    "b": "boat"
+    "b": "boat",
+    "hint": "Floats across open water"
   },
   {
     "category": "Travel",
     "a": "helicopter",
-    "b": "aeroplane"
+    "b": "aeroplane",
+    "hint": "Takes passengers airborne"
   },
   {
     "category": "Travel",
     "a": "passport",
-    "b": "ticket"
+    "b": "ticket",
+    "hint": "Shown at the gate"
   },
   {
     "category": "Travel",
     "a": "highway",
-    "b": "bridge"
+    "b": "bridge",
+    "hint": "Connects distant stretches"
   },
   {
     "category": "Travel",
     "a": "map",
-    "b": "compass"
+    "b": "compass",
+    "hint": "Helps you stay on route"
   },
   {
     "category": "Travel",
     "a": "tent",
-    "b": "cabin"
+    "b": "cabin",
+    "hint": "Rustic overnight shelter"
   },
   {
     "category": "Fun",
     "a": "movie",
-    "b": "serial"
+    "b": "serial",
+    "hint": "Screen entertainment"
   },
   {
     "category": "Fun",
     "a": "song",
-    "b": "poem"
+    "b": "poem",
+    "hint": "Rhythm and verse"
   },
   {
     "category": "Fun",
     "a": "magic",
-    "b": "circus"
+    "b": "circus",
+    "hint": "Dazzling crowd spectacle"
   },
   {
     "category": "Fun",
     "a": "birthday",
-    "b": "anniversary"
+    "b": "anniversary",
+    "hint": "Once-a-year milestone"
   },
   {
     "category": "Fun",
     "a": "gift",
-    "b": "prize"
+    "b": "prize",
+    "hint": "Something special to win or get"
   },
   {
     "category": "Fun",
     "a": "story",
-    "b": "joke"
+    "b": "joke",
+    "hint": "Told aloud to friends"
   },
   {
     "category": "Fun",
     "a": "camera",
-    "b": "binoculars"
+    "b": "binoculars",
+    "hint": "Look closely through a lens"
   },
   {
     "category": "Fun",
     "a": "festival",
-    "b": "carnival"
+    "b": "carnival",
+    "hint": "Lights, music, and crowds"
   },
   {
     "category": "Fun",
     "a": "drum",
-    "b": "flute"
+    "b": "flute",
+    "hint": "Played to make a tune"
   },
   {
     "category": "Fun",
     "a": "king",
-    "b": "prince"
+    "b": "prince",
+    "hint": "Member of a royal court"
   },
   {
     "category": "Fun",
     "a": "ghost",
-    "b": "vampire"
+    "b": "vampire",
+    "hint": "Spooky midnight legend"
   }
 ]

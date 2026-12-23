@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { burstStar, cardBack, mascotShush } from '../assets';
 import { Avatar } from '../components/Avatar';
 import { GameButton } from '../components/GameButton';
+import { MrWhiteHint } from '../components/MrWhiteHint';
 import { flipImpact } from '../haptics';
 import type { Player, Role } from '../logic/types';
 
@@ -15,6 +16,8 @@ interface PassScreenProps {
   /** The player's word, or null for Mr. White. Only rendered after the flip. */
   word: string | null;
   category: string;
+  /** Optional vague clue passed exclusively to Mr. White when hints are enabled. */
+  hint?: string | null;
   revealed: boolean;
   onReveal: () => void;
   onNext: () => void;
@@ -29,20 +32,25 @@ export function PassScreen({
   role,
   word,
   category,
+  hint = null,
   revealed,
   onReveal,
   onNext,
   onBack,
 }: PassScreenProps) {
   const [hiding, setHiding] = useState(false);
+  const [hintRevealed, setHintRevealed] = useState(false);
   const timer = useRef<number | undefined>(undefined);
 
   useEffect(() => () => window.clearTimeout(timer.current), []);
 
   // If the parent hides the card (back button, app backgrounded), stop any
-  // in-progress "hide and pass" so the next player starts fresh.
+  // in-progress "hide and pass" and re-conceal any Mr. White hint.
   useEffect(() => {
-    if (!revealed) setHiding(false);
+    if (!revealed) {
+      setHiding(false);
+      setHintRevealed(false);
+    }
   }, [revealed]);
 
   const flip = () => {
@@ -53,6 +61,7 @@ export function PassScreen({
 
   const hideAndPass = () => {
     if (hiding) return;
+    setHintRevealed(false);
     setHiding(true);
     // Wait for the flip-back (CSS ~380ms; instant when reduced motion is on).
     timer.current = window.setTimeout(() => onNext(), 430);
@@ -135,6 +144,15 @@ export function PassScreen({
       <div className="pass-actions">
         {revealed ? (
           <>
+            {isMrWhite && hint && !hiding && (
+              <MrWhiteHint
+                hint={hint}
+                category={category}
+                revealed={hintRevealed}
+                onToggle={() => setHintRevealed((open) => !open)}
+                testIdPrefix="pass-mrwhite-hint"
+              />
+            )}
             <p className="pass-hint">Keep a straight face. Hide it before you pass.</p>
             <GameButton variant="primary" size="lg" full inactive={hiding} onClick={hideAndPass} className="btn--pass">
               Hide and pass on

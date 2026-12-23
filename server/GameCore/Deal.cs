@@ -282,6 +282,7 @@ public static class DealRules
             CivilianWord = choice.CivilianWord,
             UndercoverWord = choice.UndercoverWord,
             Category = choice.Pair.Category,
+            Hint = choice.Pair.Hint,
             StarterId = starterId,
             PairKey = choice.PairKey,
             UsedKeys = choice.UsedKeys

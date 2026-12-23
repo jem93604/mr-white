@@ -85,6 +85,7 @@ export function sanitizeSettings(raw: unknown): Settings {
     undercoverCount: typeof data.undercoverCount === 'number' ? data.undercoverCount : NaN,
     mrWhiteCount: typeof data.mrWhiteCount === 'number' ? data.mrWhiteCount : NaN,
     category,
+    mrWhiteHints: typeof data.mrWhiteHints === 'boolean' ? data.mrWhiteHints : false,
   };
 
   if (validateSettings(candidate)) {

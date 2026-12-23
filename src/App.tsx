@@ -545,6 +545,7 @@ export default function App() {
     const player: Player = roster.find((p) => p.id === playerId) ?? { id: playerId, name: playerName(roster, playerId) };
     const role = game.deal.roles.find((r) => r.playerId === playerId)?.role ?? 'civilian';
     const word = role === 'mrwhite' ? null : role === 'undercover' ? game.deal.undercoverWord : game.deal.civilianWord;
+    const mrWhiteHint = role === 'mrwhite' && settings.mrWhiteHints ? game.deal.hint : null;
     stage = (
       <PassScreen
         key={`${playerId}-${game.index}`}
@@ -555,6 +556,7 @@ export default function App() {
         role={role}
         word={word}
         category={game.deal.category}
+        hint={mrWhiteHint}
         revealed={game.revealed}
         onReveal={handleRevealCard}
         onNext={handleNextPlayer}

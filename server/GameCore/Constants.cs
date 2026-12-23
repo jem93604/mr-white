@@ -25,7 +25,8 @@ public static class Defaults
             PlayerCount = 6,
             UndercoverCount = 1,
             MrWhiteCount = 1,
-            Category = Limits.AllCategory
+            Category = Limits.AllCategory,
+            MrWhiteHints = false
         };
     }
 }

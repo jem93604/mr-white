@@ -22,6 +22,7 @@ try {
       category: pair.category,
       a: pair.a,
       b: pair.b,
+      hint: pair.hint,
     }));
   }
 } catch (error) {
@@ -31,11 +32,11 @@ try {
 if (pairs === null) {
   const text = readFileSync(sourcePath, 'utf8');
   const stripped = text.replace(/\/\*[\s\S]*?\*\//g, '').replace(/\/\/[^\n]*/g, '');
-  const pattern = /\{\s*category:\s*"([^"]+)"\s*,\s*a:\s*"([^"]+)"\s*,\s*b:\s*"([^"]+)"\s*\}/g;
+  const pattern = /\{\s*category:\s*"([^"]+)"\s*,\s*a:\s*"([^"]+)"\s*,\s*b:\s*"([^"]+)"\s*,\s*hint:\s*"([^"]+)"\s*\}/g;
   pairs = [];
   let match;
   while ((match = pattern.exec(stripped)) !== null) {
-    pairs.push({ category: match[1], a: match[2], b: match[3] });
+    pairs.push({ category: match[1], a: match[2], b: match[3], hint: match[4] });
   }
 }
 

@@ -29,6 +29,7 @@ public class SettingsView
     public int UndercoverCount { get; set; }
     public int MrWhiteCount { get; set; }
     public string Category { get; set; } = string.Empty;
+    public bool MrWhiteHints { get; set; }
 }
 
 public class PlayerInfoView
@@ -86,6 +87,8 @@ public class YouView
     public string? VotedFor { get; set; }
     public string? Role { get; set; }
     public string? Word { get; set; }
+    public string? Hint { get; set; }
+    public string? HintCategory { get; set; }
     public bool CanEditSettings { get; set; }
     public bool CanStart { get; set; }
     public bool CanMarkCardSeen { get; set; }

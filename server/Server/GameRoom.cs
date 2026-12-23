@@ -754,6 +754,7 @@ public class GameRoom
                 UndercoverCount = Settings.UndercoverCount,
                 MrWhiteCount = Settings.MrWhiteCount,
                 Category = Settings.Category,
+                MrWhiteHints = Settings.MrWhiteHints,
             },
             Phase = Phase,
             RoundNumber = RoundNumber,
@@ -792,6 +793,7 @@ public class GameRoom
                 UndercoverWord = Deal.UndercoverWord,
                 PairKey = Deal.PairKey,
                 Category = Deal.Category,
+                Hint = Deal.Hint,
                 StarterId = Deal.StarterId,
                 UsedKeys = new List<string>(Deal.UsedKeys),
             };
@@ -827,6 +829,7 @@ public class GameRoom
             UndercoverCount = snapshot.Settings.UndercoverCount,
             MrWhiteCount = snapshot.Settings.MrWhiteCount,
             Category = snapshot.Settings.Category,
+            MrWhiteHints = snapshot.Settings.MrWhiteHints,
         };
 
         GameRoom room = new GameRoom(snapshot.Code, settings, random, snapshot.LastActivityAt);
@@ -880,6 +883,7 @@ public class GameRoom
                 UndercoverWord = snapshot.Deal.UndercoverWord,
                 PairKey = snapshot.Deal.PairKey,
                 Category = snapshot.Deal.Category,
+                Hint = snapshot.Deal.Hint,
                 StarterId = snapshot.Deal.StarterId,
                 UsedKeys = new List<string>(snapshot.Deal.UsedKeys),
             };
@@ -954,6 +958,7 @@ public class GameRoom
         view.Settings.UndercoverCount = Settings.UndercoverCount;
         view.Settings.MrWhiteCount = Settings.MrWhiteCount;
         view.Settings.Category = Settings.Category;
+        view.Settings.MrWhiteHints = Settings.MrWhiteHints;
 
         foreach (RoomPlayer player in Players)
         {
@@ -1054,6 +1059,11 @@ public class GameRoom
             {
                 // Mr. White never sees a word, not even at results.
                 view.You.Word = null;
+                if (Settings.MrWhiteHints && !string.IsNullOrWhiteSpace(Deal.Hint))
+                {
+                    view.You.Hint = Deal.Hint;
+                    view.You.HintCategory = Deal.Category;
+                }
             }
         }
 

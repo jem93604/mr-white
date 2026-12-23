@@ -30,6 +30,7 @@ public class Settings
     public int UndercoverCount { get; set; }
     public int MrWhiteCount { get; set; }
     public string Category { get; set; } = Limits.AllCategory;
+    public bool MrWhiteHints { get; set; }
 
     // Returns a fresh copy so callers can edit without changing the original.
     public Settings Clone()
@@ -39,7 +40,8 @@ public class Settings
             PlayerCount = PlayerCount,
             UndercoverCount = UndercoverCount,
             MrWhiteCount = MrWhiteCount,
-            Category = Category
+            Category = Category,
+            MrWhiteHints = MrWhiteHints
         };
     }
 }
@@ -49,6 +51,7 @@ public class WordPair
     public string Category { get; set; } = string.Empty;
     public string A { get; set; } = string.Empty;
     public string B { get; set; } = string.Empty;
+    public string Hint { get; set; } = string.Empty;
 }
 
 public class RoleAssignment
@@ -92,6 +95,7 @@ public class Deal
     public string CivilianWord { get; set; } = string.Empty;
     public string UndercoverWord { get; set; } = string.Empty;
     public string Category { get; set; } = string.Empty;
+    public string Hint { get; set; } = string.Empty;
 
     // Player who gives the first clue. Never Mr. White.
     public string StarterId { get; set; } = string.Empty;

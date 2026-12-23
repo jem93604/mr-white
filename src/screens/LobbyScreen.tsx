@@ -227,6 +227,29 @@ export function LobbyScreen({
           <span className="role-pill role-pill--coral">{settings.undercoverCount} Undercover</span>
           <span className="role-pill role-pill--white">{settings.mrWhiteCount} Mr. White</span>
         </div>
+
+        <div className="hint-setting">
+          <div className="stepper__info">
+            <span className="stepper__label" id="lobby-mrwhite-hints-label">
+              Mr. White hints
+            </span>
+            <span className="stepper__helper">
+              Private tap-to-reveal category &amp; clue for Mr. White only
+            </span>
+          </div>
+          <button
+            type="button"
+            role="switch"
+            aria-checked={Boolean(settings.mrWhiteHints)}
+            aria-labelledby="lobby-mrwhite-hints-label"
+            className={`toggle-pill ${settings.mrWhiteHints ? 'is-on' : ''}`}
+            data-testid="lobby-mrwhite-hints-toggle"
+            onClick={() => onChangeSettings({ ...settings, mrWhiteHints: !settings.mrWhiteHints })}
+          >
+            <span className="toggle-pill__thumb" aria-hidden="true" />
+            <span className="toggle-pill__label">{settings.mrWhiteHints ? 'On' : 'Off'}</span>
+          </button>
+        </div>
       </section>
 
       <section className="lobby-section" aria-labelledby="lobby-words-label">

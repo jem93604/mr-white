@@ -186,6 +186,7 @@ public class DealSnapshot
     public string UndercoverWord { get; set; } = string.Empty;
     public string PairKey { get; set; } = string.Empty;
     public string Category { get; set; } = string.Empty;
+    public string Hint { get; set; } = string.Empty;
     public string StarterId { get; set; } = string.Empty;
     public List<string> UsedKeys { get; set; } = new List<string>();
 }

@@ -11,6 +11,7 @@ export interface Settings {
   undercoverCount: number;
   mrWhiteCount: number;
   category: string;
+  mrWhiteHints?: boolean;
 }
 
 export interface RoundEntry {

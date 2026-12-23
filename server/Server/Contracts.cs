@@ -22,6 +22,7 @@ public class SettingsRequest
     public int? UndercoverCount { get; set; }
     public int? MrWhiteCount { get; set; }
     public string? Category { get; set; }
+    public bool? MrWhiteHints { get; set; }
 }
 
 // The settings command wraps the settings object: { "settings": { ... } }.
@@ -136,6 +137,7 @@ public static class SettingsMapper
         settings.UndercoverCount = request.UndercoverCount ?? 0;
         settings.MrWhiteCount = request.MrWhiteCount ?? 0;
         settings.Category = (request.Category ?? string.Empty).Trim();
+        settings.MrWhiteHints = request.MrWhiteHints ?? false;
         return settings;
     }
 }
